@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skillmatrix
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: skillmatrix
+type: Opaque
+data:
+  POSTGRES_PASSWORD: c2tpbGxtYXRyaXg= # base64 encoded 'skillmatrix'
+  POSTGRES_USER: c2tpbGxtYXRyaXg= # base64 encoded 'skillmatrix'
+  POSTGRES_DB: c2tpbGxtYXRyaXg= # base64 encoded 'skillmatrix'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: skillmatrix
+data:
+  DATABASE_URL: "postgres://skillmatrix:skillmatrix@postgres:5432/skillmatrix?sslmode=disable"
+  API_URL: "http://backend:8080"

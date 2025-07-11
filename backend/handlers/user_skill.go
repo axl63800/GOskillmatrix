@@ -1,0 +1,118 @@
+package handlers
+
+import (
+    "net/http"
+    "github.com/gin-gonic/gin"
+    "skillmatrix/backend/models"
+    "skillmatrix/backend/config"
+)
+
+// GET /user-skills/me
+func GetMySkills(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    var userSkills []models.UserSkill
+
+    if err := config.DB.Preload("Skill").Where("user_id = ?", userID).Find(&userSkills).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not fetch skills"})
+        return
+    }
+
+    c.JSON(http.StatusOK, userSkills)
+}
+
+type UpdateUserSkillInput struct {
+    Level    int `json:"level" binding:"required,min=1,max=5"`
+    Interest int `json:"interest" binding:"required,min=1,max=5"`
+}
+
+// PUT /user-skills/me/:skillId
+func UpdateMySkill(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    skillID := c.Param("skillId")
+
+    var input UpdateUserSkillInput
+    if err := c.ShouldBindJSON(&input); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+        return
+    }
+
+    var userSkill models.UserSkill
+    result := config.DB.Where("user_id = ? AND skill_id = ?", userID, skillID).First(&userSkill)
+    
+    if result.Error != nil {
+        // Create new user skill if it doesn't exist
+        userSkill = models.UserSkill{
+            UserID:   userID,
+            SkillID:  uint(skillID),
+            Level:    input.Level,
+            Interest: input.Interest,
+        }
+        if err := config.DB.Create(&userSkill).Error; err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not create skill"})
+            return
+        }
+    } else {
+        // Update existing user skill
+        userSkill.Level = input.Level
+        userSkill.Interest = input.Interest
+        if err := config.DB.Save(&userSkill).Error; err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update skill"})
+            return
+        }
+    }
+
+    // Fetch the updated skill with its relationships
+    config.DB.Preload("Skill").First(&userSkill, userSkill.ID)
+    c.JSON(http.StatusOK, userSkill)
+}
+
+// GET /user-skills/gaps
+func GetSkillGaps(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    
+    var user models.User
+    if err := config.DB.Preload("Job.Skills.Skill").First(&user, userID).Error; err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"error": "User or job not found"})
+        return
+    }
+
+    var userSkills []models.UserSkill
+    if err := config.DB.Preload("Skill").Where("user_id = ?", userID).Find(&userSkills).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not fetch user skills"})
+        return
+    }
+
+    type SkillGap struct {
+        Skill          models.Skill `json:"skill"`
+        CurrentLevel   int          `json:"currentLevel"`
+        RequiredLevel  int          `json:"requiredLevel"`
+        Gap           int          `json:"gap"`
+    }
+
+    var gaps []SkillGap
+    userSkillMap := make(map[uint]models.UserSkill)
+    for _, us := range userSkills {
+        userSkillMap[us.SkillID] = us
+    }
+
+    if user.Job != nil {
+        for _, jobSkill := range user.Job.Skills {
+            userSkill, exists := userSkillMap[jobSkill.SkillID]
+            currentLevel := 0
+            if exists {
+                currentLevel = userSkill.Level
+            }
+
+            if currentLevel < jobSkill.MinLevel {
+                gaps = append(gaps, SkillGap{
+                    Skill:         jobSkill.Skill,
+                    CurrentLevel:  currentLevel,
+                    RequiredLevel: jobSkill.MinLevel,
+                    Gap:          jobSkill.MinLevel - currentLevel,
+                })
+            }
+        }
+    }
+
+    c.JSON(http.StatusOK, gaps)
+}
