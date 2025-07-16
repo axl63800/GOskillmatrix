@@ -56,6 +56,11 @@ func setupRouter() *gin.Engine {
 		teams.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.CreateTeam)
 		teams.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.UpdateTeam)
 		teams.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.DeleteTeam)
+
+		// Team skills routes
+		teams.GET("/:id/skills", handlers.GetTeamSkills)
+		teams.GET("/:id/skills/comparison", handlers.GetTeamSkillComparison)
+		teams.GET("/:id/skill-gaps", handlers.GetTeamSkillGaps)
 	}
 
 	// User skills routes
@@ -63,6 +68,7 @@ func setupRouter() *gin.Engine {
 	{
 		userSkills.GET("/me", handlers.GetMySkills)
 		userSkills.PUT("/me/:skillId", handlers.UpdateMySkill)
+		userSkills.GET("/gaps", handlers.GetSkillGaps)
 	}
 
 	return r

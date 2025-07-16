@@ -19,6 +19,7 @@ import {
   Dashboard as DashboardIcon,
   People as PeopleIcon,
   School as SchoolIcon,
+  Work as WorkIcon,
   Brightness4 as DarkModeIcon,
   Brightness7 as LightModeIcon,
   Person as PersonIcon,
@@ -35,6 +36,7 @@ interface Props {
 export default function Layout({ children }: Props) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { mode, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   const handleDrawerToggle = () => {
@@ -44,6 +46,7 @@ export default function Layout({ children }: Props) {
   const menuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
     { text: 'Skills', icon: <SchoolIcon />, path: '/skills' },
+    { text: 'Jobs', icon: <WorkIcon />, path: '/jobs' },
     { text: 'Teams', icon: <PeopleIcon />, path: '/teams' },
     { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
   ];
@@ -83,8 +86,8 @@ export default function Layout({ children }: Props) {
             Skill Matrix
           </Typography>
           <Tooltip title="Toggle dark mode">
-            <IconButton color="inherit" onClick={() => useTheme().toggleTheme()}>
-              {useTheme().mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
+            <IconButton color="inherit" onClick={toggleTheme}>
+              {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
             </IconButton>
           </Tooltip>
         </Toolbar>
@@ -98,14 +101,11 @@ export default function Layout({ children }: Props) {
           open={mobileOpen}
           onClose={handleDrawerToggle}
           ModalProps={{
-            keepMounted: true,
+            keepMounted: true, // Better open performance on mobile.
           }}
           sx={{
             display: { xs: 'block', sm: 'none' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: drawerWidth,
-            },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
           }}
         >
           {drawer}
@@ -114,10 +114,7 @@ export default function Layout({ children }: Props) {
           variant="permanent"
           sx={{
             display: { xs: 'none', sm: 'block' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: drawerWidth,
-            },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
           }}
           open
         >

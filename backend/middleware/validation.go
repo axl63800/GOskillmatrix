@@ -11,8 +11,6 @@ type ValidationError struct {
 }
 
 func ValidationMiddleware() gin.HandlerFunc {
-    validate := validator.New()
-
     return func(c *gin.Context) {
         if err := c.ShouldBindJSON(c.Request); err != nil {
             var errors []ValidationError

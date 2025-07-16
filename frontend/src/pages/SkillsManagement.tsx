@@ -114,7 +114,7 @@ export default function SkillsManagement() {
   };
 
   const showSnackbar = (message: string, severity: 'success' | 'error') => {
-    setSnackbar({ open: true, message, severity });
+    setSnackbar({ open: true, message, severity: severity as 'success' });
   };
 
   return (

@@ -13,19 +13,20 @@ import {
   IconButton,
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import { Team, User, Skill } from '../types';
+import { Team, User, Skill, TeamSkill } from '../types';
+
+interface SkillRequirement {
+  skillId: number;
+  requiredLevel: number;
+  requiredCount: number;
+  skill: Skill;
+}
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onSave: (team: Partial<Team>) => Promise<void>;
   team?: Team;
-}
-
-interface SkillRequirement {
-  skillId: number;
-  requiredLevel: number;
-  requiredCount: number;
 }
 
 export default function TeamForm({ open, onClose, onSave, team }: Props) {
@@ -59,6 +60,7 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
               skillId: rs.skillId,
               requiredLevel: rs.requiredLevel,
               requiredCount: rs.requiredCount,
+              skill: rs.skill,
             }))
           );
         }
@@ -79,10 +81,13 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
         managerId: manager.id,
         members: members,
         requiredSkills: skillRequirements.map((sr) => ({
+          id: 0, // Will be assigned by backend
+          teamId: team?.id || 0, // Will be assigned by backend if new team
           skillId: sr.skillId,
+          skill: sr.skill,
           requiredLevel: sr.requiredLevel,
           requiredCount: sr.requiredCount,
-        })),
+        } as TeamSkill)),
       });
       onClose();
     } catch (error) {
@@ -93,9 +98,20 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
   };
 
   const addSkillRequirement = () => {
+    // Find the first available skill not already in requirements
+    const unusedSkill = availableSkills.find(
+      (s) => !skillRequirements.some((r) => r.skillId === s.id)
+    );
+    if (!unusedSkill) return;
+
     setSkillRequirements([
       ...skillRequirements,
-      { skillId: 0, requiredLevel: 1, requiredCount: 1 },
+      {
+        skillId: unusedSkill.id,
+        requiredLevel: 1,
+        requiredCount: 1,
+        skill: unusedSkill,
+      },
     ]);
   };
 
@@ -106,10 +122,22 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
   const updateSkillRequirement = (
     index: number,
     field: keyof SkillRequirement,
-    value: number
+    value: number | Skill
   ) => {
     const newRequirements = [...skillRequirements];
-    newRequirements[index] = { ...newRequirements[index], [field]: value };
+    if (field === 'skill') {
+      const skill = value as Skill;
+      newRequirements[index] = {
+        ...newRequirements[index],
+        skillId: skill.id,
+        skill,
+      };
+    } else {
+      newRequirements[index] = {
+        ...newRequirements[index],
+        [field]: value,
+      };
+    }
     setSkillRequirements(newRequirements);
   };
 
@@ -138,7 +166,7 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
 
           <Autocomplete
             multiple
-            options={availableUsers}
+            options={availableUsers.filter(user => user.id !== manager?.id)}
             getOptionLabel={(user) => user.name}
             value={members}
             onChange={(_, newValue) => setMembers(newValue)}
@@ -148,7 +176,6 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
             renderTags={(value, getTagProps) =>
               value.map((option, index) => (
                 <Chip
-                  key={option.id}
                   label={option.name}
                   {...getTagProps({ index })}
                 />
@@ -181,51 +208,49 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
                 <Autocomplete
                   options={availableSkills}
                   getOptionLabel={(skill) => skill.name}
-                  value={
-                    availableSkills.find((s) => s.id === req.skillId) || null
-                  }
+                  value={req.skill}
                   onChange={(_, newValue) =>
-                    updateSkillRequirement(
-                      index,
-                      'skillId',
-                      newValue ? newValue.id : 0
-                    )
+                    newValue && updateSkillRequirement(index, 'skill', newValue)
                   }
                   renderInput={(params) => (
                     <TextField {...params} label="Skill" required />
                   )}
-                  sx={{ width: '40%' }}
+                  sx={{ flexGrow: 1 }}
                 />
+
                 <TextField
-                  label="Required Level"
                   type="number"
+                  label="Required Level"
                   value={req.requiredLevel}
                   onChange={(e) =>
                     updateSkillRequirement(
                       index,
                       'requiredLevel',
-                      parseInt(e.target.value)
+                      Math.max(1, Math.min(5, parseInt(e.target.value) || 1))
                     )
                   }
-                  InputProps={{ inputProps: { min: 1, max: 5 } }}
-                  sx={{ width: '25%' }}
+                  inputProps={{ min: 1, max: 5 }}
+                  sx={{ width: 150 }}
                 />
+
                 <TextField
-                  label="Required Count"
                   type="number"
+                  label="Required Count"
                   value={req.requiredCount}
                   onChange={(e) =>
                     updateSkillRequirement(
                       index,
                       'requiredCount',
-                      parseInt(e.target.value)
+                      Math.max(1, parseInt(e.target.value) || 1)
                     )
                   }
-                  InputProps={{ inputProps: { min: 1 } }}
-                  sx={{ width: '25%' }}
+                  inputProps={{ min: 1 }}
+                  sx={{ width: 150 }}
                 />
+
                 <IconButton
                   size="small"
+                  color="error"
                   onClick={() => removeSkillRequirement(index)}
                 >
                   <DeleteIcon />
@@ -238,11 +263,11 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button
+          variant="contained"
           onClick={handleSave}
           disabled={saving || !name || !manager}
-          variant="contained"
         >
-          Save
+          {saving ? 'Saving...' : 'Save'}
         </Button>
       </DialogActions>
     </Dialog>

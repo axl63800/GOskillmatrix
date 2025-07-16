@@ -2,52 +2,45 @@ package utils
 
 import (
     "time"
-    "os"
     "github.com/golang-jwt/jwt/v5"
+    "skillmatrix/backend/config"
 )
 
-type JWTClaim struct {
-    UserID uint
-    Role   string
+type Claims struct {
+    UserID uint   `json:"user_id"`
+    Email  string `json:"email"`
+    Role   string `json:"role"`
     jwt.RegisteredClaims
 }
 
-func GenerateToken(userID uint, role string) (string, error) {
-    claims := JWTClaim{
+func GenerateToken(userID uint, email string, role string) (string, error) {
+    claims := &Claims{
         UserID: userID,
+        Email:  email,
         Role:   role,
         RegisteredClaims: jwt.RegisteredClaims{
-            ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+            ExpiresAt: jwt.NewNumericDate(time.Now().Add(config.JWTExpiration)),
             IssuedAt:  jwt.NewNumericDate(time.Now()),
         },
     }
 
     token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-    secretKey := os.Getenv("JWT_SECRET_KEY")
-    if secretKey == "" {
-        secretKey = "your-secret-key-here" // À changer en production
-    }
-    
-    return token.SignedString([]byte(secretKey))
+    return token.SignedString(config.JWTSecret)
 }
 
-func ValidateToken(tokenString string) (*JWTClaim, error) {
-    secretKey := os.Getenv("JWT_SECRET_KEY")
-    if secretKey == "" {
-        secretKey = "your-secret-key-here"
-    }
-
-    token, err := jwt.ParseWithClaims(tokenString, &JWTClaim{}, func(token *jwt.Token) (interface{}, error) {
-        return []byte(secretKey), nil
+func ValidateToken(tokenString string) (*Claims, error) {
+    claims := &Claims{}
+    token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+        return config.JWTSecret, nil
     })
 
     if err != nil {
         return nil, err
     }
 
-    if claims, ok := token.Claims.(*JWTClaim); ok && token.Valid {
-        return claims, nil
+    if !token.Valid {
+        return nil, jwt.ErrSignatureInvalid
     }
 
-    return nil, err
+    return claims, nil
 }

@@ -15,10 +15,13 @@ const (
 
 type User struct {
 	gorm.Model
-	Email    string `json:"email" gorm:"unique"`
-	Password string `json:"-"`
-	Name     string `json:"name"`
-	Role     Role   `json:"role"`
-	TeamID   *uint  `json:"teamId"`
-	JobID    *uint  `json:"jobId"`
+	Email      string      `json:"email" gorm:"unique"`
+	Password   string      `json:"-"`
+	Name       string      `json:"name"`
+	Role       Role        `json:"role"`
+	TeamID     *uint       `json:"teamId"`
+	JobID      *uint       `json:"jobId"`
+	Team       *Team       `json:"team,omitempty" gorm:"foreignKey:TeamID"`
+	Job        *Job        `json:"job,omitempty" gorm:"foreignKey:JobID"`
+	UserSkills []UserSkill `json:"userSkills,omitempty"`
 }

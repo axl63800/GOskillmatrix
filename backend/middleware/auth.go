@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"skillmatrix/backend/models"
+	"skillmatrix/backend/utils"
 )
 
 func AuthMiddleware() gin.HandlerFunc {
@@ -19,19 +19,17 @@ func AuthMiddleware() gin.HandlerFunc {
 		}
 
 		tokenString := strings.Replace(authHeader, "Bearer ", "", 1)
-		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-			return []byte("your-secret-key"), nil
-		})
+		claims, err := utils.ValidateToken(tokenString)
 
-		if err != nil || !token.Valid {
+		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
 			c.Abort()
 			return
 		}
 
-		claims := token.Claims.(jwt.MapClaims)
-		c.Set("userID", uint(claims["user_id"].(float64)))
-		c.Set("userRole", models.Role(claims["role"].(string)))
+		c.Set("userID", claims.UserID)
+		c.Set("userRole", models.Role(claims.Role))
+		c.Set("userEmail", claims.Email)
 		c.Next()
 	}
 }

@@ -8,6 +8,8 @@ import {
   Card,
   CardContent,
   Button,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import { Team } from '../types';
 import TeamForm from '../components/TeamForm';
@@ -16,8 +18,17 @@ import TeamSkillGap from '../components/charts/TeamSkillGap';
 
 const TeamsManagement: React.FC = () => {
   const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [selectedTeam, setSelectedTeam] = useState<Team>();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error';
+  }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
   useEffect(() => {
     fetchTeams();
@@ -30,6 +41,11 @@ const TeamsManagement: React.FC = () => {
       setTeams(data);
     } catch (error) {
       console.error('Error fetching teams:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to fetch teams',
+        severity: 'error',
+      });
     }
   };
 
@@ -38,13 +54,49 @@ const TeamsManagement: React.FC = () => {
   };
 
   const handleTeamCreate = () => {
-    setSelectedTeam(null);
+    setSelectedTeam(undefined);
     setIsFormOpen(true);
   };
 
   const handleTeamEdit = (team: Team) => {
     setSelectedTeam(team);
     setIsFormOpen(true);
+  };
+
+  const handleSave = async (teamData: Partial<Team>) => {
+    try {
+      const method = selectedTeam ? 'PUT' : 'POST';
+      const url = selectedTeam ? `/api/teams/${selectedTeam.id}` : '/api/teams';
+
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(teamData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save team');
+      }
+
+      setSnackbar({
+        open: true,
+        message: `Team ${selectedTeam ? 'updated' : 'created'} successfully`,
+        severity: 'success',
+      });
+
+      fetchTeams();
+      setIsFormOpen(false);
+    } catch (error) {
+      console.error('Error saving team:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to save team',
+        severity: 'error',
+      });
+      throw error;
+    }
   };
 
   return (
@@ -99,39 +151,48 @@ const TeamsManagement: React.FC = () => {
           </Paper>
         </Grid>
 
-        {selectedTeam && (
-          <>
-            <Grid item xs={12} md={4}>
-              <Paper sx={{ p: 2 }}>
-                <Typography variant="h6" gutterBottom>
-                  Team Skills Overview
-                </Typography>
-                <TeamSkillRadar team={selectedTeam} />
-              </Paper>
+        <Grid item xs={12} md={8}>
+          {selectedTeam ? (
+            <Grid container spacing={3}>
+              <Grid item xs={12}>
+                <Paper sx={{ p: 2 }}>
+                  <TeamSkillRadar teamId={selectedTeam.id} />
+                </Paper>
+              </Grid>
+              <Grid item xs={12}>
+                <Paper sx={{ p: 2 }}>
+                  <TeamSkillGap teamId={selectedTeam.id} />
+                </Paper>
+              </Grid>
             </Grid>
-            <Grid item xs={12} md={4}>
-              <Paper sx={{ p: 2 }}>
-                <Typography variant="h6" gutterBottom>
-                  Skill Gaps Analysis
-                </Typography>
-                <TeamSkillGap team={selectedTeam} />
-              </Paper>
-            </Grid>
-          </>
-        )}
+          ) : (
+            <Paper sx={{ p: 2 }}>
+              <Typography>Select a team to view details</Typography>
+            </Paper>
+          )}
+        </Grid>
       </Grid>
 
-      {isFormOpen && (
-        <TeamForm
-          team={selectedTeam}
-          open={isFormOpen}
-          onClose={() => setIsFormOpen(false)}
-          onSubmit={() => {
-            setIsFormOpen(false);
-            fetchTeams();
-          }}
-        />
-      )}
+      <TeamForm
+        open={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        onSave={handleSave}
+        team={selectedTeam}
+      />
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          severity={snackbar.severity}
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 };

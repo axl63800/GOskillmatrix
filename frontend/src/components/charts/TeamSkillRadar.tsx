@@ -1,90 +1,162 @@
-import React, { useMemo } from 'react';
-import { Radar } from 'react-chartjs-2';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
-  Chart as ChartJS,
-  RadialLinearScale,
-  PointElement,
-  LineElement,
-  Filler,
-  Tooltip,
+  Radar,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  ResponsiveContainer,
   Legend,
-} from 'chart.js';
+} from 'recharts';
+import { Box, Typography, CircularProgress } from '@mui/material';
 import { Team, UserSkill } from '../../types';
 
-ChartJS.register(
-  RadialLinearScale,
-  PointElement,
-  LineElement,
-  Filler,
-  Tooltip,
-  Legend
-);
+interface TeamSkillData {
+  name: string;
+  required: number;
+  actual: number;
+}
 
-interface TeamSkillRadarProps {
+interface Props {
   team?: Team;
+  teamId?: number;
 }
 
-interface SkillAverages {
-  [key: string]: { total: number; count: number };
-}
+const TeamSkillRadar: React.FC<Props> = ({ team, teamId }) => {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<TeamSkillData[]>([]);
+  const [error, setError] = useState<string>('');
 
-const TeamSkillRadar: React.FC<TeamSkillRadarProps> = ({ team }) => {
-  const skillData = useMemo(() => {
-    if (!team) return null;
+  useEffect(() => {
+    if (!team && !teamId) {
+      setData([]);
+      return;
+    }
 
-    const skillAverages: SkillAverages = {};
-
-    // Calculate average skill levels for the team
-    team.members.forEach((member) => {
-      member.userSkills?.forEach((userSkill: UserSkill) => {
-        const skillName = userSkill.skill.name;
-        if (!skillAverages[skillName]) {
-          skillAverages[skillName] = { total: 0, count: 0 };
+    const fetchTeamSkills = async () => {
+      setLoading(true);
+      try {
+        const id = teamId || team?.id;
+        const response = await fetch(`/api/teams/${id}/skills/comparison`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch team skills');
         }
-        skillAverages[skillName].total += userSkill.level;
-        skillAverages[skillName].count += 1;
-      });
-    });
+        const skillsData = await response.json();
+        setData(skillsData);
+      } catch (err) {
+        console.error('Error fetching team skills:', err);
+        setError('Failed to load team skills');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    const labels = Object.keys(skillAverages);
-    const data = labels.map(
-      (skill) => skillAverages[skill].total / skillAverages[skill].count
-    );
+    fetchTeamSkills();
+  }, [team, teamId]);
+
+  const skillData = useMemo(() => {
+    if (!data || data.length === 0) return null;
+
+    const labels = data.map((item) => item.name);
+    const requiredData = data.map((item) => item.required);
+    const actualData = data.map((item) => item.actual);
 
     return {
       labels,
       datasets: [
         {
-          label: 'Team Average Skill Level',
-          data,
-          backgroundColor: 'rgba(54, 162, 235, 0.2)',
-          borderColor: 'rgb(54, 162, 235)',
-          borderWidth: 1,
+          label: 'Required Skill Level',
+          data: requiredData,
+          fill: true,
+          backgroundColor: 'rgba(136, 198, 255, 0.2)',
+          borderColor: 'rgb(136, 198, 255)',
+          borderWidth: 2,
+        },
+        {
+          label: 'Actual Skill Level',
+          data: actualData,
+          fill: true,
+          backgroundColor: 'rgba(130, 202, 157, 0.2)',
+          borderColor: 'rgb(130, 202, 157)',
+          borderWidth: 2,
         },
       ],
     };
-  }, [team]);
+  }, [data]);
 
-  if (!team || !skillData) {
-    return <div>No data available</div>;
+  if (loading) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: 300,
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
   }
 
-  const options = {
-    scales: {
-      r: {
-        angleLines: {
-          display: true,
-        },
-        suggestedMin: 0,
-        suggestedMax: 5,
-      },
-    },
-  };
+  if (error) {
+    return (
+      <Box
+        sx={{
+          height: 300,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Typography color="error">{error}</Typography>
+      </Box>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <Box
+        sx={{
+          height: 300,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Typography>No skill data available</Typography>
+      </Box>
+    );
+  }
 
   return (
-    <div style={{ width: '100%', height: '300px' }}>
-      <Radar data={skillData} options={options} />
-    </div>
+    <Box sx={{ width: '100%', height: 300 }}>
+      <Typography variant="h6" gutterBottom align="center">
+        Team Skills Overview
+      </Typography>
+      <ResponsiveContainer>
+        <RadarChart data={data}>
+          <PolarGrid />
+          <PolarAngleAxis dataKey="name" />
+          <PolarRadiusAxis domain={[0, 5]} />
+          <Radar
+            name="Required Level"
+            dataKey="required"
+            stroke="#8884d8"
+            fill="#8884d8"
+            fillOpacity={0.6}
+          />
+          <Radar
+            name="Current Level"
+            dataKey="actual"
+            stroke="#82ca9d"
+            fill="#82ca9d"
+            fillOpacity={0.6}
+          />
+          <Legend />
+        </RadarChart>
+      </ResponsiveContainer>
+    </Box>
   );
 };
 

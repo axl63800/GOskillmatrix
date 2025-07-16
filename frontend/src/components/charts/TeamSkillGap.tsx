@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -10,11 +10,13 @@ import {
   Box,
   LinearProgress,
   Typography,
+  CircularProgress,
 } from '@mui/material';
 import { Team, UserSkill } from '../../types';
 
 interface TeamSkillGapProps {
   team?: Team;
+  teamId?: number;
 }
 
 interface SkillGap {
@@ -25,47 +27,65 @@ interface SkillGap {
   percentage: number;
 }
 
-const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team }) => {
-  const skillGaps = useMemo(() => {
-    if (!team) return [];
+const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
+  const [loading, setLoading] = useState(false);
+  const [skillGaps, setSkillGaps] = useState<SkillGap[]>([]);
+  const [error, setError] = useState<string>('');
 
-    const gaps: SkillGap[] = [];
-    const skillLevels: { [key: string]: number[] } = {};
+  useEffect(() => {
+    if (!team && !teamId) {
+      setSkillGaps([]);
+      return;
+    }
 
-    // Collect all skill levels
-    team.members.forEach((member) => {
-      member.userSkills?.forEach((userSkill: UserSkill) => {
-        const skillName = userSkill.skill.name;
-        if (!skillLevels[skillName]) {
-          skillLevels[skillName] = [];
+    const fetchSkillGaps = async () => {
+      setLoading(true);
+      try {
+        const id = teamId || team?.id;
+        const response = await fetch(`/api/teams/${id}/skill-gaps`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch skill gaps');
         }
-        skillLevels[skillName].push(userSkill.level);
-      });
-    });
+        const gaps = await response.json();
+        setSkillGaps(gaps.sort((a: SkillGap, b: SkillGap) => b.gap - a.gap));
+      } catch (err) {
+        console.error('Error fetching skill gaps:', err);
+        setError('Failed to load skill gaps');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    // Calculate gaps for each required skill
-    team.requiredSkills.forEach((requiredSkill) => {
-      const skillName = requiredSkill.skill.name;
-      const required = requiredSkill.requiredLevel * requiredSkill.requiredCount;
-      const currentLevels = skillLevels[skillName] || [];
-      const current = currentLevels.reduce((sum, level) => sum + level, 0);
-      const gap = Math.max(0, required - current);
-      const percentage = (current / required) * 100;
+    fetchSkillGaps();
+  }, [team, teamId]);
 
-      gaps.push({
-        skillName,
-        required,
-        current,
-        gap,
-        percentage: Math.min(100, percentage),
-      });
-    });
+  const sortedSkillGaps = useMemo(
+    () => skillGaps.sort((a, b) => b.gap - a.gap),
+    [skillGaps]
+  );
 
-    return gaps.sort((a, b) => b.gap - a.gap);
-  }, [team]);
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 
-  if (!team || skillGaps.length === 0) {
-    return <div>No skill gaps data available</div>;
+  if (error) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography color="error">{error}</Typography>
+      </Box>
+    );
+  }
+
+  if (sortedSkillGaps.length === 0) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography>No skill gaps data available</Typography>
+      </Box>
+    );
   }
 
   return (
@@ -80,7 +100,7 @@ const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team }) => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {skillGaps.map((gap) => (
+          {sortedSkillGaps.map((gap) => (
             <TableRow key={gap.skillName}>
               <TableCell component="th" scope="row">
                 {gap.skillName}

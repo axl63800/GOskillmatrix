@@ -43,7 +43,7 @@ func UpdateMySkill(c *gin.Context) {
         // Create new user skill if it doesn't exist
         userSkill = models.UserSkill{
             UserID:   userID,
-            SkillID:  uint(skillID),
+            SkillID:  uint(ConvertToUint(skillID)),
             Level:    input.Level,
             Interest: input.Interest,
         }

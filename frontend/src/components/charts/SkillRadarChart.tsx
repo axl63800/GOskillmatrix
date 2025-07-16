@@ -8,33 +8,41 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Typography, Box, CircularProgress } from '@mui/material';
-
-interface Skill {
-  name: string;
-  level: number;
-  required: number;
-}
+import { UserSkill } from '../../types';
 
 interface Props {
   userId?: number;
+  skills?: UserSkill[];
+  height?: number;
 }
 
-export default function SkillRadarChart({ userId }: Props) {
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function SkillRadarChart({ userId, skills: propSkills, height = 300 }: Props) {
+  const [skills, setSkills] = useState<{ name: string; level: number; required: number; }[]>([]);
+  const [loading, setLoading] = useState(!propSkills);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (propSkills) {
+      const formattedSkills = propSkills.map(skill => ({
+        name: skill.skill.name,
+        level: skill.level,
+        required: 0, // You might want to pass this as a prop if needed
+      }));
+      setSkills(formattedSkills);
+      setLoading(false);
+      return;
+    }
+
     const fetchSkills = async () => {
       try {
         const response = await fetch(`/api/user-skills/${userId || 'me'}`);
         if (response.ok) {
           const data = await response.json();
           // Transform data for radar chart
-          const formattedSkills = data.map((skill: any) => ({
+          const formattedSkills = data.map((skill: UserSkill) => ({
             name: skill.skill.name,
             level: skill.level,
-            required: skill.skill.minLevel || 0,
+            required: 0, // You might want to get this from somewhere
           }));
           setSkills(formattedSkills);
         } else {
@@ -47,19 +55,29 @@ export default function SkillRadarChart({ userId }: Props) {
       }
     };
 
-    fetchSkills();
-  }, [userId]);
+    if (userId || !propSkills) {
+      fetchSkills();
+    }
+  }, [userId, propSkills]);
 
   if (loading) {
-    return <CircularProgress />;
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height }}>
+        <CircularProgress />
+      </Box>
+    );
   }
 
   if (error) {
-    return <Typography color="error">{error}</Typography>;
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height }}>
+        <Typography color="error">{error}</Typography>
+      </Box>
+    );
   }
 
   return (
-    <Box sx={{ width: '100%', height: 300 }}>
+    <Box sx={{ width: '100%', height }}>
       <ResponsiveContainer>
         <RadarChart data={skills}>
           <PolarGrid />

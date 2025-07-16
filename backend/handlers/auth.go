@@ -54,7 +54,7 @@ func Register(c *gin.Context) {
     }
 
     // Generate token
-    token, err := utils.GenerateToken(user.ID, string(user.Role))
+    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Role))
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
         return
@@ -89,7 +89,7 @@ func Login(c *gin.Context) {
         return
     }
 
-    token, err := utils.GenerateToken(user.ID, string(user.Role))
+    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Role))
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
         return
@@ -109,8 +109,9 @@ func Login(c *gin.Context) {
 func RefreshToken(c *gin.Context) {
     userID := c.MustGet("userID").(uint)
     userRole := c.MustGet("userRole").(models.Role)
+    userEmail := c.MustGet("userEmail").(string)
 
-    token, err := utils.GenerateToken(userID, string(userRole))
+    token, err := utils.GenerateToken(userID, userEmail, string(userRole))
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
         return
