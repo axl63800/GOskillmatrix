@@ -1,0 +1,66 @@
+# Dependencies
+/frontend/node_modules
+/.pnp
+.pnp.js
+
+# Testing
+/coverage
+/frontend/coverage
+
+# Production
+/frontend/build
+/frontend/dist
+
+# Misc
+.DS_Store
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Go binaries and dependencies
+/backend/bin/
+/backend/pkg/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go test files
+*.test
+*.out
+
+# Go workspace file
+go.work
+
+# Environment files
+*.env
+
+# Kubernetes secrets
+*secret*.yaml
+*secrets*.yaml
+
+# Build directories
+/dist
+/tmp
+/out
+
+# System Files
+.DS_Store
+Thumbs.db
