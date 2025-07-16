@@ -11,6 +11,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { UserSkill } from '../types';
+import { apiGet } from '../utils/api';
 
 interface SkillGap {
   skill: {
@@ -34,14 +35,31 @@ const SkillGapList: React.FC<Props> = ({ userId }) => {
 
   React.useEffect(() => {
     const fetchGaps = async () => {
-      if (!userId) return;
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
+      
       try {
-        const response = await fetch(`/api/users/${userId}/skill-gaps`);
-        if (!response.ok) throw new Error('Failed to fetch skill gaps');
+        console.log('SkillGapList - Fetching skill gaps for user:', userId);
+        // Use the correct endpoint that gets gaps for the current user
+        const response = await apiGet('/api/user-skills/gaps');
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('SkillGapList - API error:', response.status, errorText);
+          throw new Error(`Failed to fetch skill gaps: ${response.status}`);
+        }
+        
         const data = await response.json();
-        setGaps(data);
+        console.log('SkillGapList - Skill gaps received:', data);
+        // Ensure data is always an array
+        setGaps(Array.isArray(data) ? data : []);
+        setError(undefined);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        console.error('SkillGapList - Error:', err);
+        setError(err instanceof Error ? err.message : 'Failed to fetch skills');
+        setGaps([]); // Ensure gaps is always an array
       } finally {
         setLoading(false);
       }
@@ -66,7 +84,7 @@ const SkillGapList: React.FC<Props> = ({ userId }) => {
     );
   }
 
-  if (!gaps.length) {
+  if (!gaps || gaps.length === 0) {
     return (
       <Typography variant="body2" color="textSecondary">
         No skill gaps found
@@ -77,8 +95,8 @@ const SkillGapList: React.FC<Props> = ({ userId }) => {
   return (
     <Paper>
       <List>
-        {gaps.map((gap, index) => (
-          <ListItem key={gap.skill.id || index} divider={index < gaps.length - 1}>
+        {(gaps || []).map((gap, index) => (
+          <ListItem key={gap.skill.id || index} divider={index < (gaps?.length || 0) - 1}>
             <ListItemText
               primary={gap.skill.name}
               secondary={`Gap: ${gap.gap} level${gap.gap > 1 ? 's' : ''}`}

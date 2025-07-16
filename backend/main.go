@@ -3,27 +3,25 @@ package main
 import (
 	"log"
 	"skillmatrix/backend/config"
-	"skillmatrix/backend/models"
 )
 
 func main() {
-	// Initialize database
+	// Load environment variables first
+	config.LoadEnv()
+	
+	// Initialize JWT configuration
+	config.InitJWT()
+	
+	// Initialize database (this will also run migrations)
 	config.InitDB()
-
-	// Auto migrate the schema
-	config.DB.AutoMigrate(
-		&models.User{},
-		&models.Skill{},
-		&models.Job{},
-		&models.JobSkill{},
-		&models.Team{},
-		&models.TeamSkill{},
-		&models.UserSkill{},
-	)
 
 	// Setup router
 	r := setupRouter()
 
+	// Get port from environment
+	port := config.GetEnvWithFallback("PORT", "8080")
+	log.Printf("Starting server on port %s", port)
+
 	// Start server
-	log.Fatal(r.Run(":8080"))
+	log.Fatal(r.Run(":" + port))
 }

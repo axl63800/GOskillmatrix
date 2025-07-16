@@ -13,36 +13,51 @@ func setupRouter() *gin.Engine {
 
 	// CORS middleware
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:3000"},
+		AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Requested-With"},
 		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
+		AllowCredentials: false,
 	}))
 
 	// Public routes
 	r.POST("/api/auth/login", handlers.Login)
 	r.POST("/api/auth/register", handlers.Register)
+	
+	// Temporary route for testing (TODO: remove in production)
+	r.POST("/api/auth/promote/:email", handlers.PromoteToAdmin)
+
+	// Protected auth routes
+	authRoutes := r.Group("/api/auth")
+	authRoutes.Use(middleware.AuthMiddleware())
+	{
+		authRoutes.GET("/me", handlers.GetMe)
+		authRoutes.POST("/refresh", handlers.RefreshToken)
+	}
+
+	// Public skills routes (read-only)
+	r.GET("/api/skills", handlers.GetSkills)
+	r.GET("/api/skills/:id", handlers.GetSkillByID)
 
 	// Protected routes
 	api := r.Group("/api")
 	api.Use(middleware.AuthMiddleware())
 
-	// Skills routes
+	// Protected skills routes (write operations)
 	skills := api.Group("/skills")
 	{
-		skills.GET("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.GetSkills)
-		skills.GET("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.GetSkillByID)
 		skills.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.CreateSkill)
 		skills.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.UpdateSkill)
 		skills.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.DeleteSkill)
 	}
 
-	// Jobs routes
+	// Public jobs routes (read-only)
+	r.GET("/api/jobs", handlers.GetJobs)
+	r.GET("/api/jobs/:id", handlers.GetJobByID)
+
+	// Protected jobs routes (write operations)
 	jobs := api.Group("/jobs")
 	{
-		jobs.GET("", handlers.GetJobs)
-		jobs.GET("/:id", handlers.GetJobByID)
 		jobs.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.CreateJob)
 		jobs.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.UpdateJob)
 		jobs.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.DeleteJob)
@@ -63,11 +78,20 @@ func setupRouter() *gin.Engine {
 		teams.GET("/:id/skill-gaps", handlers.GetTeamSkillGaps)
 	}
 
+	// Users routes
+	users := api.Group("/users")
+	{
+		users.GET("", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUsers)
+		users.GET("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUserByID)
+	}
+
 	// User skills routes
 	userSkills := api.Group("/user-skills")
 	{
 		userSkills.GET("/me", handlers.GetMySkills)
 		userSkills.PUT("/me/:skillId", handlers.UpdateMySkill)
+		userSkills.DELETE("/me/:skillId", handlers.DeleteMySkill)
+		userSkills.DELETE("/:userSkillId", handlers.DeleteUserSkill)
 		userSkills.GET("/gaps", handlers.GetSkillGaps)
 	}
 

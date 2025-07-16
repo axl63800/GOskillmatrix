@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import { Typography, Box, CircularProgress } from '@mui/material';
 import { UserSkill } from '../../types';
+import { apiGet } from '../../utils/api';
 
 interface Props {
   userId?: number;
@@ -35,21 +36,30 @@ export default function SkillRadarChart({ userId, skills: propSkills, height = 3
 
     const fetchSkills = async () => {
       try {
-        const response = await fetch(`/api/user-skills/${userId || 'me'}`);
+        console.log('SkillRadarChart - Fetching user skills for user:', userId);
+        // Use the correct endpoint for user skills
+        const response = await apiGet('/api/user-skills/me');
+        
         if (response.ok) {
           const data = await response.json();
+          console.log('SkillRadarChart - User skills received:', data);
           // Transform data for radar chart
-          const formattedSkills = data.map((skill: UserSkill) => ({
+          const formattedSkills = Array.isArray(data) ? data.map((skill: UserSkill) => ({
             name: skill.skill.name,
             level: skill.level,
             required: 0, // You might want to get this from somewhere
-          }));
+          })) : [];
           setSkills(formattedSkills);
+          setError('');
         } else {
+          const errorText = await response.text();
+          console.error('SkillRadarChart - API error:', response.status, errorText);
           setError('Failed to fetch skills');
         }
       } catch (err) {
+        console.error('SkillRadarChart - Error:', err);
         setError('Failed to fetch skills');
+        setSkills([]); // Ensure skills is always an array
       } finally {
         setLoading(false);
       }

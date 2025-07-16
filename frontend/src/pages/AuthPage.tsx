@@ -40,7 +40,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -61,17 +61,8 @@ export default function AuthPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name }),
-      });
-      if (response.ok) {
-        setTab(0); // Switch to login tab after successful registration
-      } else {
-        const data = await response.json();
-        setError(data.error || 'Registration failed');
-      }
+      await register(name, email, password);
+      navigate('/');
     } catch (err) {
       setError('Registration failed');
     }

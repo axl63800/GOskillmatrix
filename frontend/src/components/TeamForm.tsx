@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { Team, User, Skill, TeamSkill } from '../types';
+import { apiGet } from '../utils/api';
 
 interface SkillRequirement {
   skillId: number;
@@ -43,26 +44,56 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
     const fetchData = async () => {
       try {
         const [usersResponse, skillsResponse] = await Promise.all([
-          fetch('/api/users'),
-          fetch('/api/skills'),
+          apiGet('/api/users'),
+          fetch('http://localhost:8080/api/skills'), // Skills sont publics
         ]);
-        const users = await usersResponse.json();
-        const skills = await skillsResponse.json();
-        setAvailableUsers(users);
-        setAvailableSkills(skills);
-
-        if (team) {
-          setMembers(team.members || []);
-          const manager = users.find((u: User) => u.id === team.managerId);
-          setManager(manager || null);
-          setSkillRequirements(
-            team.requiredSkills.map((rs) => ({
-              skillId: rs.skillId,
-              requiredLevel: rs.requiredLevel,
-              requiredCount: rs.requiredCount,
-              skill: rs.skill,
-            }))
-          );
+        
+        if (usersResponse.ok && skillsResponse.ok) {
+          const usersData = await usersResponse.json();
+          const skillsData = await skillsResponse.json();
+          
+          // Transform users data to handle backend format
+          const transformedUsers = Array.isArray(usersData) ? usersData.map(user => ({
+            id: user.ID || user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            teamId: user.team_id || user.teamId,
+            jobId: user.job_id || user.jobId
+          })) : [];
+          
+          // Transform skills data
+          const transformedSkills = Array.isArray(skillsData) ? skillsData.map(skill => ({
+            id: skill.ID || skill.id,
+            name: skill.name,
+            description: skill.description
+          })) : [];
+          
+          setAvailableUsers(transformedUsers);
+          setAvailableSkills(transformedSkills);
+          
+          console.log('TeamForm - Users loaded:', transformedUsers);
+          console.log('TeamForm - Skills loaded:', transformedSkills);
+          
+          // Set team data if editing
+          if (team) {
+            setMembers(team.members || []);
+            const manager = transformedUsers.find((u: User) => u.id === team.managerId);
+            setManager(manager || null);
+            setSkillRequirements(
+              team.requiredSkills.map((rs) => ({
+                skillId: rs.skillId,
+                requiredLevel: rs.requiredLevel,
+                requiredCount: rs.requiredCount,
+                skill: rs.skill,
+              }))
+            );
+          }
+        } else {
+          console.error('Failed to fetch data:', {
+            usersStatus: usersResponse.status,
+            skillsStatus: skillsResponse.status
+          });
         }
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -76,19 +107,20 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
     
     setSaving(true);
     try {
-      await onSave({
+      // Transform data to match backend expectations, handling both ID and id fields
+      const teamData = {
         name,
-        managerId: manager.id,
-        members: members,
-        requiredSkills: skillRequirements.map((sr) => ({
-          id: 0, // Will be assigned by backend
-          teamId: team?.id || 0, // Will be assigned by backend if new team
+        managerId: manager.id || (manager as any).ID,
+        memberIds: members.map(member => member.id || (member as any).ID),
+        skills: skillRequirements.map((sr) => ({
           skillId: sr.skillId,
-          skill: sr.skill,
           requiredLevel: sr.requiredLevel,
           requiredCount: sr.requiredCount,
-        } as TeamSkill)),
-      });
+        })),
+      };
+      
+      console.log('TeamForm - Sending team data:', teamData);
+      await onSave(teamData);
       onClose();
     } catch (error) {
       console.error('Error saving team:', error);
@@ -100,14 +132,18 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
   const addSkillRequirement = () => {
     // Find the first available skill not already in requirements
     const unusedSkill = availableSkills.find(
-      (s) => !skillRequirements.some((r) => r.skillId === s.id)
+      (s) => {
+        const skillId = s.id || (s as any).ID;
+        return !skillRequirements.some((r) => r.skillId === skillId);
+      }
     );
     if (!unusedSkill) return;
 
+    const skillId = unusedSkill.id || (unusedSkill as any).ID;
     setSkillRequirements([
       ...skillRequirements,
       {
-        skillId: unusedSkill.id,
+        skillId,
         requiredLevel: 1,
         requiredCount: 1,
         skill: unusedSkill,
@@ -127,9 +163,10 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
     const newRequirements = [...skillRequirements];
     if (field === 'skill') {
       const skill = value as Skill;
+      const skillId = skill.id || (skill as any).ID;
       newRequirements[index] = {
         ...newRequirements[index],
-        skillId: skill.id,
+        skillId,
         skill,
       };
     } else {
@@ -159,6 +196,11 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
             getOptionLabel={(user) => user.name}
             value={manager}
             onChange={(_, newValue) => setManager(newValue)}
+            isOptionEqualToValue={(option, value) => {
+              const optionId = option.id || (option as any).ID;
+              const valueId = value.id || (value as any).ID;
+              return optionId === valueId;
+            }}
             renderInput={(params) => (
               <TextField {...params} label="Team Manager" required />
             )}
@@ -166,20 +208,33 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
 
           <Autocomplete
             multiple
-            options={availableUsers.filter(user => user.id !== manager?.id)}
+            options={availableUsers.filter(user => {
+              const userId = user.id || (user as any).ID;
+              const managerId = manager?.id || (manager as any)?.ID;
+              return userId !== managerId;
+            })}
             getOptionLabel={(user) => user.name}
             value={members}
             onChange={(_, newValue) => setMembers(newValue)}
+            isOptionEqualToValue={(option, value) => {
+              const optionId = option.id || (option as any).ID;
+              const valueId = value.id || (value as any).ID;
+              return optionId === valueId;
+            }}
             renderInput={(params) => (
               <TextField {...params} label="Team Members" />
             )}
             renderTags={(value, getTagProps) =>
-              value.map((option, index) => (
-                <Chip
-                  label={option.name}
-                  {...getTagProps({ index })}
-                />
-              ))
+              value.map((option, index) => {
+                const { key, ...chipProps } = getTagProps({ index });
+                return (
+                  <Chip
+                    key={key}
+                    label={option.name}
+                    {...chipProps}
+                  />
+                );
+              })
             }
           />
 
@@ -212,6 +267,11 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
                   onChange={(_, newValue) =>
                     newValue && updateSkillRequirement(index, 'skill', newValue)
                   }
+                  isOptionEqualToValue={(option, value) => {
+                    const optionId = option.id || (option as any).ID;
+                    const valueId = value.id || (value as any).ID;
+                    return optionId === valueId;
+                  }}
                   renderInput={(params) => (
                     <TextField {...params} label="Skill" required />
                   )}

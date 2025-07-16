@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AuthPage from '../pages/AuthPage';
+import TestAuth from '../pages/TestAuth';
 import Dashboard from '../pages/Dashboard';
 import SkillsManagement from '../pages/SkillsManagement';
 import JobsManagement from '../pages/JobsManagement';
@@ -31,6 +32,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/test-auth" element={<TestAuth />} />
       
       <Route
         path="/"

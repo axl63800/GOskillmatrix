@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import { TeamSkill } from '../types';
+import { apiGet } from '../utils/api';
 
 interface Props {
   teamId?: number;
@@ -32,16 +33,23 @@ const TeamSkillsTable: React.FC<Props> = ({ teamId }) => {
 
     const fetchTeamSkills = async () => {
       try {
-        const response = await fetch(`/api/teams/${teamId}/skills`);
+        console.log('TeamSkillsTable - Fetching skills for team:', teamId);
+        const response = await apiGet(`/api/teams/${teamId}/skills`);
+        
         if (!response.ok) {
-          throw new Error('Failed to fetch team skills');
+          const errorText = await response.text();
+          console.error('TeamSkillsTable - API error:', response.status, errorText);
+          throw new Error(`Failed to fetch team skills: ${response.status}`);
         }
+        
         const data = await response.json();
-        setSkills(data);
+        console.log('TeamSkillsTable - Team skills received:', data);
+        setSkills(Array.isArray(data) ? data : []);
         setError('');
       } catch (err) {
+        console.error('TeamSkillsTable - Error:', err);
         setError('Failed to load team skills');
-        console.error('Error fetching team skills:', err);
+        setSkills([]); // Ensure skills is always an array
       } finally {
         setLoading(false);
       }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -22,28 +22,22 @@ import { Skill, JobSkill } from '../types';
 
 interface JobSkillsTableProps {
   jobSkills: JobSkill[];
+  skills: Skill[];
   onChange: (skills: JobSkill[]) => void;
 }
 
-const JobSkillsTable: React.FC<JobSkillsTableProps> = ({ jobSkills, onChange }) => {
-  const [skills, setSkills] = useState<Skill[]>([]);
+const JobSkillsTable: React.FC<JobSkillsTableProps> = ({ jobSkills, skills, onChange }) => {
   const [selectedSkill, setSelectedSkill] = useState<number>(0);
   const [minLevel, setMinLevel] = useState<number>(1);
   const [seniority, setSeniority] = useState<string>('Junior');
 
-  useEffect(() => {
-    fetchSkills();
-  }, []);
-
-  const fetchSkills = async () => {
-    try {
-      const response = await fetch('/api/skills');
-      const data = await response.json();
-      setSkills(data);
-    } catch (error) {
-      console.error('Error fetching skills:', error);
-    }
-  };
+  // Debug logging
+  console.log('JobSkillsTable - Props received:', { 
+    jobSkills: jobSkills.length, 
+    skills: skills.length, 
+    skillsData: skills,
+    skillsStructure: skills.map(s => ({ id: s.id, name: s.name, type: typeof s.id }))
+  });
 
   const handleAddSkill = () => {
     if (!selectedSkill) return;
@@ -82,7 +76,10 @@ const JobSkillsTable: React.FC<JobSkillsTableProps> = ({ jobSkills, onChange }) 
           <Select
             value={selectedSkill}
             label="Skill"
-            onChange={(e) => setSelectedSkill(Number(e.target.value))}
+            onChange={(e) => {
+              console.log('Skill selected:', e.target.value);
+              setSelectedSkill(Number(e.target.value));
+            }}
           >
             <MenuItem value={0}>Select a skill</MenuItem>
             {skills.filter(skill => 

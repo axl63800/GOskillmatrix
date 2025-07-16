@@ -22,6 +22,7 @@ import {
 import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { Skill } from '../types';
+import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 
 export default function SkillsManagement() {
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -39,7 +40,7 @@ export default function SkillsManagement() {
 
   const fetchSkills = async () => {
     try {
-      const response = await fetch('/api/skills');
+      const response = await apiGet('/api/skills');
       if (response.ok) {
         const data = await response.json();
         setSkills(data);
@@ -68,17 +69,9 @@ export default function SkillsManagement() {
 
   const handleSubmit = async () => {
     try {
-      const url = editingSkill 
-        ? `/api/skills/${editingSkill.id}`
-        : '/api/skills';
-      
-      const response = await fetch(url, {
-        method: editingSkill ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      const response = editingSkill 
+        ? await apiPut(`/api/skills/${editingSkill.id}`, formData)
+        : await apiPost('/api/skills', formData);
 
       if (response.ok) {
         showSnackbar(`Skill ${editingSkill ? 'updated' : 'created'} successfully`, 'success');
@@ -98,9 +91,7 @@ export default function SkillsManagement() {
     }
 
     try {
-      const response = await fetch(`/api/skills/${id}`, {
-        method: 'DELETE',
-      });
+      const response = await apiDelete(`/api/skills/${id}`);
 
       if (response.ok) {
         showSnackbar('Skill deleted successfully', 'success');

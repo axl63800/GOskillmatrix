@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -37,6 +38,8 @@ func AuthMiddleware() gin.HandlerFunc {
 func RoleAuth(allowedRoles ...models.Role) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userRole := c.MustGet("userRole").(models.Role)
+		log.Printf("DEBUG: User role: %s, Allowed roles: %v", userRole, allowedRoles)
+		
 		allowed := false
 		for _, role := range allowedRoles {
 			if userRole == role {
@@ -45,6 +48,7 @@ func RoleAuth(allowedRoles ...models.Role) gin.HandlerFunc {
 			}
 		}
 		if !allowed {
+			log.Printf("DEBUG: Access denied for role %s, required: %v", userRole, allowedRoles)
 			c.JSON(http.StatusForbidden, gin.H{"error": "Insufficient permissions"})
 			c.Abort()
 			return

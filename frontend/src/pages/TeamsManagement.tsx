@@ -15,6 +15,7 @@ import { Team } from '../types';
 import TeamForm from '../components/TeamForm';
 import TeamSkillRadar from '../components/charts/TeamSkillRadar';
 import TeamSkillGap from '../components/charts/TeamSkillGap';
+import { apiGet, apiPost, apiPut } from '../utils/api';
 
 const TeamsManagement: React.FC = () => {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -30,17 +31,46 @@ const TeamsManagement: React.FC = () => {
     severity: 'success',
   });
 
+  // Debug logging
+  console.log('TeamsManagement - Current teams state:', teams, 'Length:', teams.length);
+
   useEffect(() => {
+    console.log('TeamsManagement - Component mounted, calling fetchTeams');
     fetchTeams();
   }, []);
 
   const fetchTeams = async () => {
     try {
-      const response = await fetch('/api/teams');
-      const data = await response.json();
-      setTeams(data);
+      console.log('TeamsManagement - Fetching teams...');
+      const response = await apiGet('/api/teams');
+      console.log('TeamsManagement - Response status:', response.status);
+      console.log('TeamsManagement - Response OK:', response.ok);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('TeamsManagement - Teams data received:', data);
+        console.log('TeamsManagement - Teams array:', data.data);
+        // Backend returns teams in data.data structure
+        const teamsArray = data.data || data;
+        // Transform team data to handle backend format (uppercase field names)
+        const transformedTeams = Array.isArray(teamsArray) ? teamsArray.map(team => ({
+          id: team.ID || team.id,
+          name: team.name,
+          managerId: team.managerId || team.ManagerID,
+          manager: team.manager,
+          members: team.members || [],
+          requiredSkills: team.requiredSkills || team.RequiredSkills || []
+        })) : [];
+        console.log('TeamsManagement - Transformed teams:', transformedTeams);
+        setTeams(transformedTeams);
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to fetch teams:', response.status, errorText);
+        setTeams([]);
+      }
     } catch (error) {
       console.error('Error fetching teams:', error);
+      setTeams([]);
       setSnackbar({
         open: true,
         message: 'Failed to fetch teams',
@@ -50,6 +80,7 @@ const TeamsManagement: React.FC = () => {
   };
 
   const handleTeamSelect = (team: Team) => {
+    console.log('TeamsManagement - Team selected:', team);
     setSelectedTeam(team);
   };
 
@@ -65,19 +96,21 @@ const TeamsManagement: React.FC = () => {
 
   const handleSave = async (teamData: Partial<Team>) => {
     try {
-      const method = selectedTeam ? 'PUT' : 'POST';
-      const url = selectedTeam ? `/api/teams/${selectedTeam.id}` : '/api/teams';
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(teamData),
-      });
+      console.log('TeamsManagement - Saving team:', teamData);
+      
+      let response;
+      if (selectedTeam) {
+        // Update existing team
+        response = await apiPut(`/api/teams/${selectedTeam.id}`, teamData);
+      } else {
+        // Create new team
+        response = await apiPost('/api/teams', teamData);
+      }
 
       if (!response.ok) {
-        throw new Error('Failed to save team');
+        const errorData = await response.text();
+        console.error('Server error:', response.status, errorData);
+        throw new Error(`Failed to save team: ${response.status} ${errorData}`);
       }
 
       setSnackbar({
@@ -121,33 +154,39 @@ const TeamsManagement: React.FC = () => {
             <Typography variant="h6" gutterBottom>
               Teams
             </Typography>
-            {teams.map((team) => (
-              <Card
-                key={team.id}
-                sx={{
-                  mb: 1,
-                  cursor: 'pointer',
-                  bgcolor: selectedTeam?.id === team.id ? 'action.selected' : 'inherit',
-                }}
-                onClick={() => handleTeamSelect(team)}
-              >
-                <CardContent>
-                  <Typography variant="h6">{team.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {team.members.length} members
-                  </Typography>
-                  <Button
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleTeamEdit(team);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+            {teams.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">
+                No teams found. Create a new team to get started.
+              </Typography>
+            ) : (
+              teams.map((team) => (
+                <Card
+                  key={team.id}
+                  sx={{
+                    mb: 1,
+                    cursor: 'pointer',
+                    bgcolor: selectedTeam?.id === team.id ? 'action.selected' : 'inherit',
+                  }}
+                  onClick={() => handleTeamSelect(team)}
+                >
+                  <CardContent>
+                    <Typography variant="h6">{team.name}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {team.members?.length || 0} members
+                    </Typography>
+                    <Button
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTeamEdit(team);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </Paper>
         </Grid>
 

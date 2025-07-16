@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { Box, Typography, CircularProgress } from '@mui/material';
 import { Team, UserSkill } from '../../types';
+import { apiGet } from '../../utils/api';
 
 interface TeamSkillData {
   name: string;
@@ -36,16 +37,34 @@ const TeamSkillRadar: React.FC<Props> = ({ team, teamId }) => {
     const fetchTeamSkills = async () => {
       setLoading(true);
       try {
-        const id = teamId || team?.id;
-        const response = await fetch(`/api/teams/${id}/skills/comparison`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch team skills');
+        // Handle both uppercase and lowercase field names from backend
+        const id = teamId || team?.id || (team as any)?.ID;
+        console.log('TeamSkillRadar - Fetching skills for team:', id);
+        console.log('TeamSkillRadar - Team object:', team);
+        
+        if (!id) {
+          console.error('TeamSkillRadar - No team ID found');
+          setError('Invalid team ID');
+          setData([]);
+          return;
         }
+        
+        const response = await apiGet(`/api/teams/${id}/skills/comparison`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('TeamSkillRadar - API error:', response.status, errorText);
+          throw new Error(`Failed to fetch team skills: ${response.status}`);
+        }
+        
         const skillsData = await response.json();
-        setData(skillsData);
+        console.log('TeamSkillRadar - Skills data received:', skillsData);
+        setData(Array.isArray(skillsData) ? skillsData : []);
+        setError('');
       } catch (err) {
         console.error('Error fetching team skills:', err);
         setError('Failed to load team skills');
+        setData([]);
       } finally {
         setLoading(false);
       }

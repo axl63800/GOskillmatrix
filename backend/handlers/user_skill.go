@@ -66,6 +66,48 @@ func UpdateMySkill(c *gin.Context) {
     c.JSON(http.StatusOK, userSkill)
 }
 
+// DELETE /user-skills/me/:skillId
+func DeleteMySkill(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    skillID := c.Param("skillId")
+
+    var userSkill models.UserSkill
+    result := config.DB.Where("user_id = ? AND skill_id = ?", userID, skillID).First(&userSkill)
+    
+    if result.Error != nil {
+        c.JSON(http.StatusNotFound, gin.H{"error": "Skill not found"})
+        return
+    }
+
+    if err := config.DB.Delete(&userSkill).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not delete skill"})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{"message": "Skill deleted successfully"})
+}
+
+// DELETE /user-skills/:userSkillId - Delete by userSkill ID
+func DeleteUserSkill(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    userSkillID := c.Param("userSkillId")
+
+    var userSkill models.UserSkill
+    result := config.DB.Where("id = ? AND user_id = ?", userSkillID, userID).First(&userSkill)
+    
+    if result.Error != nil {
+        c.JSON(http.StatusNotFound, gin.H{"error": "UserSkill not found"})
+        return
+    }
+
+    if err := config.DB.Delete(&userSkill).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not delete user skill"})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{"message": "User skill deleted successfully"})
+}
+
 // GET /user-skills/gaps
 func GetSkillGaps(c *gin.Context) {
     userID := c.MustGet("userID").(uint)
@@ -89,7 +131,7 @@ func GetSkillGaps(c *gin.Context) {
         Gap           int          `json:"gap"`
     }
 
-    var gaps []SkillGap
+    gaps := make([]SkillGap, 0) // Initialize as empty slice instead of nil
     userSkillMap := make(map[uint]models.UserSkill)
     for _, us := range userSkills {
         userSkillMap[us.SkillID] = us

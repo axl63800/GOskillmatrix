@@ -25,10 +25,27 @@ export default function SkillForm({ open, onClose, skill, userSkill, onSave }: P
   const [interest, setInterest] = React.useState(userSkill?.interest || 0);
   const [saving, setSaving] = React.useState(false);
 
+  // Reset form when skill changes
+  React.useEffect(() => {
+    setLevel(userSkill?.level || 0);
+    setInterest(userSkill?.interest || 0);
+  }, [userSkill, skill]);
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSave(skill.id, level, interest);
+      console.log('SkillForm - Saving skill:', skill);
+      console.log('SkillForm - Skill ID:', skill.id);
+      console.log('SkillForm - Level:', level, 'Interest:', interest);
+      
+      // Handle both uppercase and lowercase field names
+      const skillId = skill.id || (skill as any).ID;
+      
+      if (!skillId || skillId === undefined) {
+        throw new Error('Invalid skill ID');
+      }
+      
+      await onSave(skillId, level, interest);
       onClose();
     } catch (error) {
       console.error('Error saving skill:', error);

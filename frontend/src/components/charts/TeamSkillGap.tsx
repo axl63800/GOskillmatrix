@@ -13,6 +13,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { Team, UserSkill } from '../../types';
+import { apiGet } from '../../utils/api';
 
 interface TeamSkillGapProps {
   team?: Team;
@@ -41,16 +42,35 @@ const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
     const fetchSkillGaps = async () => {
       setLoading(true);
       try {
-        const id = teamId || team?.id;
-        const response = await fetch(`/api/teams/${id}/skill-gaps`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch skill gaps');
+        // Handle both uppercase and lowercase field names from backend
+        const id = teamId || team?.id || (team as any)?.ID;
+        console.log('TeamSkillGap - Fetching skill gaps for team:', id);
+        console.log('TeamSkillGap - Team object:', team);
+        
+        if (!id) {
+          console.error('TeamSkillGap - No team ID found');
+          setError('Invalid team ID');
+          setSkillGaps([]);
+          return;
         }
+        
+        const response = await apiGet(`/api/teams/${id}/skill-gaps`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('TeamSkillGap - API error:', response.status, errorText);
+          throw new Error(`Failed to fetch skill gaps: ${response.status}`);
+        }
+        
         const gaps = await response.json();
-        setSkillGaps(gaps.sort((a: SkillGap, b: SkillGap) => b.gap - a.gap));
+        console.log('TeamSkillGap - Skill gaps data received:', gaps);
+        const sortedGaps = Array.isArray(gaps) ? gaps.sort((a: SkillGap, b: SkillGap) => b.gap - a.gap) : [];
+        setSkillGaps(sortedGaps);
+        setError('');
       } catch (err) {
         console.error('Error fetching skill gaps:', err);
         setError('Failed to load skill gaps');
+        setSkillGaps([]);
       } finally {
         setLoading(false);
       }

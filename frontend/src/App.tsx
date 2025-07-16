@@ -1,44 +1,42 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { Suspense } from 'react';
 import { 
   ThemeProvider as MuiThemeProvider, 
   CssBaseline, 
   CircularProgress,
   Box,
   Typography,
-  Button,
-  Theme
+  Button
 } from '@mui/material';
 import { getTheme } from './theme';
 import Layout from './components/Layout';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
-
-// Lazy load routes
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const SkillsManagement = lazy(() => import('./pages/SkillsManagement'));
-const TeamsManagement = lazy(() => import('./pages/TeamsManagement'));
-const UserProfile = lazy(() => import('./pages/UserProfile'));
+import AppRoutes from './routes/AppRoutes';
 
 const AppContent = () => {
   const { mode } = useTheme();
+  const { loading } = useAuth();
   const theme = React.useMemo(() => getTheme(mode), [mode]);
+
+  if (loading) {
+    return (
+      <Box
+        display="flex"
+        justifyContent="center"
+        alignItems="center"
+        minHeight="100vh"
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   return (
     <MuiThemeProvider theme={theme}>
       <CssBaseline />
-      <AuthProvider>
-        <Router>
-          <Layout>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/skills" element={<SkillsManagement />} />
-              <Route path="/teams" element={<TeamsManagement />} />
-              <Route path="/profile" element={<UserProfile />} />
-            </Routes>
-          </Layout>
-        </Router>
-      </AuthProvider>
+      <Layout>
+        <AppRoutes />
+      </Layout>
     </MuiThemeProvider>
   );
 };
@@ -49,7 +47,6 @@ const LoadingFallback = () => (
     justifyContent="center"
     alignItems="center"
     minHeight="100vh"
-    bgcolor={(theme: Theme) => theme.palette.background.default}
   >
     <CircularProgress />
   </Box>
@@ -96,9 +93,11 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <Suspense fallback={<LoadingFallback />}>
-          <AppContent />
-        </Suspense>
+        <AuthProvider>
+          <Suspense fallback={<LoadingFallback />}>
+            <AppContent />
+          </Suspense>
+        </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

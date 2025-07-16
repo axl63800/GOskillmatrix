@@ -23,6 +23,7 @@ import {
 import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { Job, JobSkill, Skill } from '../types';
 import JobSkillsTable from '../components/JobSkillsTable';
+import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 
 const JobsManagement: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -44,18 +45,67 @@ const JobsManagement: React.FC = () => {
 
   useEffect(() => {
     fetchJobs();
+    fetchSkills();
   }, []);
 
   const fetchJobs = async () => {
     try {
-      const response = await fetch('/api/jobs');
-      const data = await response.json();
-      setJobs(data);
+      const response = await apiGet('/api/jobs');
+      if (response.ok) {
+        const result = await response.json();
+        if (result && Array.isArray(result.data)) {
+          setJobs(result.data);
+        } else {
+          console.error('Expected data array but got:', result);
+          setJobs([]);
+        }
+      } else {
+        console.error('Failed to fetch jobs:', response.status, response.statusText);
+        setJobs([]);
+      }
     } catch (error) {
       console.error('Error fetching jobs:', error);
+      setJobs([]);
       setSnackbar({
         open: true,
         message: 'Failed to fetch jobs',
+        severity: 'error',
+      });
+    }
+  };
+
+  const fetchSkills = async () => {
+    console.log('JobsManagement - Fetching skills...');
+    try {
+      // Test avec fetch direct d'abord
+      const response = await fetch('http://localhost:8080/api/skills');
+      console.log('JobsManagement - Skills response:', response);
+      if (response.ok) {
+        const data = await response.json();
+        console.log('JobsManagement - Skills data received:', data);
+        if (Array.isArray(data)) {
+          // Transform data to convert ID to id
+          const transformedSkills = data.map(skill => ({
+            id: skill.ID || skill.id,
+            name: skill.name,
+            description: skill.description
+          }));
+          setSkills(transformedSkills);
+          console.log('JobsManagement - Skills state set:', transformedSkills);
+        } else {
+          console.error('Expected array but got:', data);
+          setSkills([]);
+        }
+      } else {
+        console.error('Failed to fetch skills:', response.status, response.statusText);
+        setSkills([]);
+      }
+    } catch (error) {
+      console.error('Error fetching skills:', error);
+      setSkills([]);
+      setSnackbar({
+        open: true,
+        message: 'Failed to fetch skills',
         severity: 'error',
       });
     }
@@ -72,9 +122,6 @@ const JobsManagement: React.FC = () => {
     }
 
     try {
-      const method = selectedJob ? 'PUT' : 'POST';
-      const url = selectedJob ? `/api/jobs/${selectedJob.id}` : '/api/jobs';
-
       const jobData = {
         name: jobName,
         description: jobDescription,
@@ -85,13 +132,9 @@ const JobsManagement: React.FC = () => {
         })),
       };
 
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(jobData),
-      });
+      const response = selectedJob 
+        ? await apiPut(`/api/jobs/${selectedJob.id}`, jobData)
+        : await apiPost('/api/jobs', jobData);
 
       if (!response.ok) {
         throw new Error('Failed to save job');
@@ -121,9 +164,7 @@ const JobsManagement: React.FC = () => {
     }
 
     try {
-      const response = await fetch(`/api/jobs/${jobId}`, {
-        method: 'DELETE',
-      });
+      const response = await apiDelete(`/api/jobs/${jobId}`);
 
       if (!response.ok) {
         throw new Error('Failed to delete job');
@@ -257,6 +298,7 @@ const JobsManagement: React.FC = () => {
             <Box mt={2}>
               <JobSkillsTable
                 jobSkills={jobSkills}
+                skills={skills}
                 onChange={setJobSkills}
               />
             </Box>

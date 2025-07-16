@@ -2,6 +2,9 @@ package handlers
 
 import (
     "net/http"
+    "log"
+    "io"
+    "bytes"
     "github.com/gin-gonic/gin"
     "golang.org/x/crypto/bcrypt"
     "skillmatrix/backend/models"
@@ -22,10 +25,19 @@ type RegisterInput struct {
 
 func Register(c *gin.Context) {
     var input RegisterInput
+    
+    // Log raw request body for debugging
+    body, _ := c.GetRawData()
+    c.Request.Body = io.NopCloser(bytes.NewBuffer(body))
+    log.Printf("Register request body: %s", string(body))
+    
     if err := c.ShouldBindJSON(&input); err != nil {
+        log.Printf("Register validation error: %v", err)
         c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
         return
     }
+    
+    log.Printf("Register input: Name=%s, Email=%s, Password length=%d", input.Name, input.Email, len(input.Password))
 
     // Check if user exists
     var existingUser models.User
@@ -118,4 +130,38 @@ func RefreshToken(c *gin.Context) {
     }
 
     c.JSON(http.StatusOK, gin.H{"token": token})
+}
+
+func GetMe(c *gin.Context) {
+    userID := c.MustGet("userID").(uint)
+    
+    var user models.User
+    if err := config.DB.First(&user, userID).Error; err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{
+        "id":    user.ID,
+        "name":  user.Name,
+        "email": user.Email,
+        "role":  user.Role,
+        "teamId": user.TeamID,
+    })
+}
+
+// PromoteToAdmin promotes a user to admin role (temporary endpoint for testing)
+func PromoteToAdmin(c *gin.Context) {
+	email := c.Param("email")
+	
+	var user models.User
+	if err := config.DB.Where("email = ?", email).First(&user).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		return
+	}
+	
+	user.Role = models.RoleAdmin
+	config.DB.Save(&user)
+	
+	c.JSON(http.StatusOK, gin.H{"message": "User promoted to admin"})
 }
