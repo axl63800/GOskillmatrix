@@ -1,0 +1,119 @@
+name: Validate CI/CD Pipeline
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'  # Every Monday at 2 AM
+
+jobs:
+  validate-workflows:
+    name: Validate Workflow Files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflow syntax
+        run: |
+          echo "Validating GitHub Actions workflow files..."
+          
+          # Check if workflow files are valid YAML
+          for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+            if [ -f "$file" ]; then
+              echo "Validating $file"
+              python3 -c "
+              import yaml
+              with open('$file', 'r') as f:
+                  yaml.safe_load(f)
+              print('✅ $file is valid YAML')
+              "
+            fi
+          done
+
+      - name: Check required secrets
+        run: |
+          echo "Required secrets for CI/CD:"
+          echo "- GITHUB_TOKEN (automatically provided)"
+          echo "- KUBE_CONFIG_STAGING"
+          echo "- KUBE_CONFIG_PRODUCTION"
+          echo "- SNYK_TOKEN (optional, for security scanning)"
+
+  test-docker-builds:
+    name: Test Docker Builds
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend, frontend_angular]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Test Docker build for ${{ matrix.component }}
+        run: |
+          cd ${{ matrix.component }}
+          if [ -f Dockerfile ]; then
+            docker build -t test-${{ matrix.component }}:latest .
+            echo "✅ Docker build successful for ${{ matrix.component }}"
+          else
+            echo "❌ No Dockerfile found for ${{ matrix.component }}"
+            exit 1
+          fi
+
+  validate-k8s-manifests:
+    name: Validate Kubernetes Manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubeval
+        run: |
+          wget https://github.com/instrumenta/kubeval/releases/latest/download/kubeval-linux-amd64.tar.gz
+          tar xf kubeval-linux-amd64.tar.gz
+          sudo mv kubeval /usr/local/bin
+
+      - name: Validate K8s manifests
+        run: |
+          for file in k8s/*.yaml k8s/*.yml; do
+            if [ -f "$file" ]; then
+              echo "Validating $file"
+              kubeval "$file"
+            fi
+          done
+
+  simulate-deployment:
+    name: Simulate Deployment Process
+    runs-on: ubuntu-latest
+    needs: [validate-workflows, validate-k8s-manifests]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulate deployment steps
+        run: |
+          echo "🚀 Simulating deployment process..."
+          echo "1. Building images..."
+          echo "2. Running tests..."
+          echo "3. Security scanning..."
+          echo "4. Deploying to staging..."
+          echo "5. Running integration tests..."
+          echo "6. Deploying to production..."
+          echo "✅ Deployment simulation complete"
+
+      - name: Generate deployment report
+        run: |
+          echo "# Deployment Validation Report" > deployment-report.md
+          echo "" >> deployment-report.md
+          echo "## Workflow Files Validated" >> deployment-report.md
+          ls -la .github/workflows/ >> deployment-report.md
+          echo "" >> deployment-report.md
+          echo "## Kubernetes Manifests" >> deployment-report.md
+          ls -la k8s/ >> deployment-report.md
+          echo "" >> deployment-report.md
+          echo "## Docker Files" >> deployment-report.md
+          find . -name "Dockerfile" >> deployment-report.md
+
+      - name: Upload validation report
+        uses: actions/upload-artifact@v3
+        with:
+          name: deployment-validation-report
+          path: deployment-report.md
