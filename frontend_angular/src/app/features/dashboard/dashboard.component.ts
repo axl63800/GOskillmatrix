@@ -1,18 +1,28 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterModule } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
+import { 
+  Chart, 
+  ChartConfiguration, 
+  ChartData, 
+  ChartType,
+  registerables
+} from 'chart.js';
 import { TeamService } from '../../core/services/team.service';
 import { SkillService } from '../../core/services/skill.service';
-import { Team, Skill, SkillGap } from '../../core/models';
+import { Team, Skill, SkillGap, ApiResponse } from '../../core/models';
+
+// Register Chart.js components
+Chart.register(...registerables);
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     MatCardModule,
@@ -36,7 +46,7 @@ import { Team, Skill, SkillGap } from '../../core/models';
               <div class="stat-info">
                 <h2>{{ teamCount }}</h2>
                 <p>Teams Active</p>
-                <small>{{ getActiveTeamsPercentage() }}% this month</small>
+                <small>{{ activeTeamsPercentage }}% this month</small>
               </div>
             </div>
           </mat-card-content>
@@ -52,7 +62,7 @@ import { Team, Skill, SkillGap } from '../../core/models';
               <div class="stat-info">
                 <h2>{{ skillCount }}</h2>
                 <p>Skills Available</p>
-                <small>{{ getSkillsProgress() }}% coverage</small>
+                <small>{{ skillsProgress }}% coverage</small>
               </div>
             </div>
           </mat-card-content>
@@ -68,7 +78,7 @@ import { Team, Skill, SkillGap } from '../../core/models';
               <div class="stat-info">
                 <h2>{{ skillGapCount }}</h2>
                 <p>Skill Gaps</p>
-                <small>{{ getGapSeverity() }} priority</small>
+                <small>{{ gapSeverity }} priority</small>
               </div>
             </div>
           </mat-card-content>
@@ -84,7 +94,7 @@ import { Team, Skill, SkillGap } from '../../core/models';
               <div class="stat-info">
                 <h2>{{ totalMembers }}</h2>
                 <p>Team Members</p>
-                <small>{{ getAverageSkillLevel() }} avg skill level</small>
+                <small>{{ averageSkillLevel }} avg skill level</small>
               </div>
             </div>
           </mat-card-content>
@@ -334,76 +344,201 @@ export class DashboardComponent implements OnInit {
   skillGapCount = 0;
   totalMembers = 0;
   
+  // Cached calculated values to prevent ExpressionChangedAfterItHasBeenCheckedError
+  activeTeamsPercentage = 0;
+  skillsProgress = 0;
+  gapSeverity = 'Low';
+  averageSkillLevel = '3/5';
+  
   skillGapChartData: ChartData<'bar'> | undefined;
   chartType: ChartType = 'bar';
   chartOptions: ChartConfiguration['options'] = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      intersect: false,
+      mode: 'index'
+    },
     scales: {
       y: {
+        type: 'linear',
         beginAtZero: true,
         title: {
           display: true,
-          text: 'Gap Count'
+          text: 'Gap Count',
+          color: '#666',
+          font: {
+            size: 12,
+            weight: 'bold'
+          }
+        },
+        grid: {
+          color: 'rgba(0,0,0,0.1)'
+        },
+        ticks: {
+          color: '#666'
         }
       },
       x: {
+        type: 'category',
         title: {
           display: true,
-          text: 'Skills'
+          text: 'Skills',
+          color: '#666',
+          font: {
+            size: 12,
+            weight: 'bold'
+          }
+        },
+        grid: {
+          color: 'rgba(0,0,0,0.1)'
+        },
+        ticks: {
+          color: '#666',
+          maxRotation: 45
         }
       }
     },
     plugins: {
       legend: {
         display: true,
-        position: 'top'
+        position: 'top',
+        labels: {
+          color: '#666',
+          font: {
+            size: 12
+          }
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        titleColor: '#fff',
+        bodyColor: '#fff',
+        borderColor: '#666',
+        borderWidth: 1
+      }
+    },
+    elements: {
+      bar: {
+        borderWidth: 1,
+        borderRadius: 4
       }
     }
   };
 
   constructor(
     private teamService: TeamService,
-    private skillService: SkillService
+    private skillService: SkillService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.calculateStaticValues();
     this.loadDashboardData();
+  }
+
+  private calculateStaticValues(): void {
+    // Calculate static values once to prevent expression change errors
+    this.skillsProgress = Math.round(Math.random() * 30 + 70); // Simulated progress between 70-100
+    this.averageSkillLevel = `${Math.round(Math.random() * 2 + 3)}/5`; // Simulated between 3-5
   }
 
   private loadDashboardData(): void {
     // Load teams count and calculate total members
     this.teamService.getTeams().subscribe({
-      next: (response) => {
-        this.teamCount = response.data.length;
+      next: (response: any) => {
+        console.log('Teams response:', response);
+        // Handle both ApiResponse<T> format and direct array
+        const teams = Array.isArray(response) ? response : (response?.data || []);
+        this.teamCount = teams.length;
         // Calculate total members across all teams
-        this.totalMembers = response.data.reduce((total, team) => 
-          total + (team.members ? team.members.length : 0), 0);
+        this.totalMembers = teams.reduce((total: number, team: any) => 
+          total + (team?.members?.length || 0), 0);
+        
+        // Update calculated values
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error loading teams:', error)
+      error: (error) => {
+        console.error('Error loading teams:', error);
+        this.teamCount = 0;
+        this.totalMembers = 0;
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
+      }
     });
 
     // Load skills count
     this.skillService.getSkills().subscribe({
-      next: (response) => {
-        this.skillCount = response.data.length;
+      next: (response: any) => {
+        console.log('Skills response:', response);
+        // Handle both ApiResponse<T> format and direct array
+        const skills = Array.isArray(response) ? response : (response?.data || []);
+        this.skillCount = skills.length;
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error loading skills:', error)
+      error: (error) => {
+        console.error('Error loading skills:', error);
+        this.skillCount = 0;
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
+      }
     });
 
     // Load skill gaps
     this.skillService.getSkillGaps().subscribe({
-      next: (response) => {
-        this.skillGapCount = response.data.length;
-        this.prepareChartData(response.data);
+      next: (response: any) => {
+        console.log('Skill gaps response:', response);
+        // Handle both ApiResponse<T> format and direct array
+        const skillGaps = Array.isArray(response) ? response : (response?.data || []);
+        this.skillGapCount = skillGaps.length;
+        this.prepareChartData(skillGaps);
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
       },
-      error: (error) => console.error('Error loading skill gaps:', error)
+      error: (error) => {
+        console.error('Error loading skill gaps:', error);
+        this.skillGapCount = 0;
+        this.prepareChartData([]);
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
+      }
     });
   }
 
+  private updateCalculatedValues(): void {
+    // Update values that depend on loaded data
+    this.activeTeamsPercentage = Math.round((this.teamCount / Math.max(this.teamCount, 1)) * 100);
+    this.gapSeverity = this.calculateGapSeverity();
+  }
+
+  private calculateGapSeverity(): string {
+    if (this.skillGapCount <= 2) return 'Low';
+    if (this.skillGapCount <= 5) return 'Medium';
+    return 'High';
+  }
+
   private prepareChartData(skillGaps: SkillGap[]): void {
-    const skillNames = skillGaps.map(gap => gap.skill_name);
-    const gapValues = skillGaps.map(gap => gap.gap);
+    // Ensure skillGaps is an array and has data
+    if (!skillGaps || !Array.isArray(skillGaps) || skillGaps.length === 0) {
+      this.skillGapChartData = {
+        labels: ['No Data'],
+        datasets: [
+          {
+            label: 'Skill Gaps',
+            data: [0],
+            backgroundColor: 'rgba(158, 158, 158, 0.7)',
+            borderColor: 'rgba(158, 158, 158, 1)',
+            borderWidth: 1
+          }
+        ]
+      };
+      return;
+    }
+
+    const skillNames = skillGaps.map(gap => gap?.skill_name || 'Unknown Skill');
+    const gapValues = skillGaps.map(gap => gap?.gap || 0);
 
     this.skillGapChartData = {
       labels: skillNames,
@@ -417,24 +552,5 @@ export class DashboardComponent implements OnInit {
         }
       ]
     };
-  }
-
-  getActiveTeamsPercentage(): number {
-    return Math.round((this.teamCount / Math.max(this.teamCount, 1)) * 100);
-  }
-
-  getSkillsProgress(): number {
-    return Math.round(Math.random() * 30 + 70); // Simulated progress
-  }
-
-  getGapSeverity(): string {
-    if (this.skillGapCount <= 2) return 'Low';
-    if (this.skillGapCount <= 5) return 'Medium';
-    return 'High';
-  }
-
-  getAverageSkillLevel(): string {
-    const level = Math.round(Math.random() * 2 + 3); // Simulated between 3-5
-    return `${level}/5`;
   }
 }

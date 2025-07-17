@@ -43,4 +43,14 @@ export class TeamService {
   removeTeamMember(teamId: number, userId: number): Observable<ApiResponse<void>> {
     return this.http.delete<ApiResponse<void>>(`${this.API_URL}/teams/${teamId}/members/${userId}`);
   }
+
+  // Team skills
+  getTeamSkills(teamId: number): Observable<ApiResponse<any[]>> {
+    return this.http.get<ApiResponse<any[]>>(`${this.API_URL}/teams/${teamId}/skills`);
+  }
+
+  // Assign members to team
+  assignMembersToTeam(teamId: number, memberIds: number[]): Observable<ApiResponse<void>> {
+    return this.http.post<ApiResponse<void>>(`${this.API_URL}/teams/${teamId}/assign-members`, { memberIds });
+  }
 }

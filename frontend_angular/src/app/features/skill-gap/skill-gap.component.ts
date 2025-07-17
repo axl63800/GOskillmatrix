@@ -101,7 +101,7 @@ import { SkillGap } from '../../core/models';
           </mat-card-header>
           <mat-card-content>
             <div class="table-container">
-              <table mat-table [dataSource]="skillGaps" class="skill-gaps-table">
+              <table mat-table [dataSource]="safeSkillGaps" class="skill-gaps-table">
                 <ng-container matColumnDef="teamName">
                   <th mat-header-cell *matHeaderCellDef>Team</th>
                   <td mat-cell *matCellDef="let gap">{{ gap.team_name }}</td>
@@ -143,7 +143,7 @@ import { SkillGap } from '../../core/models';
               </table>
             </div>
 
-            <div *ngIf="skillGaps.length === 0" class="no-data">
+            <div *ngIf="!skillGaps || skillGaps.length === 0" class="no-data">
               <mat-icon>analytics</mat-icon>
               <p>No skill gaps found. All teams meet their skill requirements!</p>
             </div>
@@ -155,34 +155,77 @@ import { SkillGap } from '../../core/models';
   styles: [`
     .skill-gap-container {
       padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
     }
 
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 30px;
     }
 
     .header h1 {
       margin: 0;
+      color: white;
+      font-size: 2.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .header button {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    .header button:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
     }
 
     .summary-section {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 20px;
       margin-bottom: 30px;
     }
 
     .summary-card {
-      height: 120px;
+      height: 140px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      border: none;
+    }
+
+    .summary-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    .summary-card:nth-child(1) {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+      color: white;
+    }
+
+    .summary-card:nth-child(2) {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+
+    .summary-card:nth-child(3) {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
     }
 
     .summary-content {
       display: flex;
       align-items: center;
       height: 100%;
+      padding: 20px;
     }
 
     .summary-content mat-icon {
@@ -190,18 +233,20 @@ import { SkillGap } from '../../core/models';
       width: 48px;
       height: 48px;
       margin-right: 20px;
+      opacity: 0.9;
     }
 
     .summary-info h2 {
       margin: 0;
       font-size: 2.5rem;
       font-weight: 300;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
     }
 
     .summary-info p {
       margin: 0;
-      color: #666;
       font-size: 1.1rem;
+      opacity: 0.9;
     }
 
     .chart-section,
@@ -209,24 +254,69 @@ import { SkillGap } from '../../core/models';
       margin-bottom: 30px;
     }
 
+    .chart-section mat-card,
+    .table-section mat-card {
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .chart-section mat-card-header,
+    .table-section mat-card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      margin: -16px -16px 20px -16px;
+      padding: 20px;
+      border-radius: 16px 16px 0 0;
+    }
+
+    .chart-section mat-card-title,
+    .table-section mat-card-title {
+      color: white;
+      font-size: 1.5rem;
+      font-weight: 500;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+
     .chart-container {
       height: 400px;
       width: 100%;
+      padding: 20px;
     }
 
     .loading-message {
       text-align: center;
       padding: 50px;
       color: #666;
+      font-style: italic;
     }
 
     .table-container {
       width: 100%;
       overflow-x: auto;
+      border-radius: 8px;
     }
 
     .skill-gaps-table {
       width: 100%;
+      background: white;
+    }
+
+    .skill-gaps-table th {
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      color: #495057;
+      font-weight: 600;
+    }
+
+    .skill-gaps-table tr:nth-child(even) {
+      background-color: #f8f9fa;
+    }
+
+    .skill-gaps-table tr:hover {
+      background-color: #e3f2fd;
+      transition: background-color 0.3s ease;
     }
 
     .critical-gap {
@@ -245,48 +335,77 @@ import { SkillGap } from '../../core/models';
     }
 
     .status-badge {
-      padding: 4px 8px;
-      border-radius: 4px;
+      padding: 6px 12px;
+      border-radius: 20px;
       font-size: 0.75rem;
-      font-weight: 500;
+      font-weight: 600;
       text-transform: uppercase;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
     .status-badge.critical {
-      background-color: #ffebee;
-      color: #d32f2f;
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+      color: white;
     }
 
     .status-badge.moderate {
-      background-color: #fff3e0;
-      color: #f57c00;
+      background: linear-gradient(135deg, #feca57 0%, #ff9ff3 100%);
+      color: white;
     }
 
     .status-badge.minor {
-      background-color: #fffde7;
-      color: #fbc02d;
+      background: linear-gradient(135deg, #48dbfb 0%, #0abde3 100%);
+      color: white;
     }
 
     .status-badge.good {
-      background-color: #e8f5e8;
-      color: #2e7d32;
+      background: linear-gradient(135deg, #1dd1a1 0%, #10ac84 100%);
+      color: white;
     }
 
     .no-data {
       text-align: center;
-      padding: 50px;
-      color: #666;
+      padding: 80px 20px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
     }
 
     .no-data mat-icon {
-      font-size: 64px;
-      width: 64px;
-      height: 64px;
+      font-size: 80px;
+      width: 80px;
+      height: 80px;
       margin-bottom: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .no-data p {
-      font-size: 1.2rem;
+      font-size: 1.3rem;
+      color: #495057;
+      margin: 0;
+    }
+
+    @media (max-width: 768px) {
+      .skill-gap-container {
+        padding: 10px;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .summary-section {
+        grid-template-columns: 1fr;
+      }
+      
+      .chart-container {
+        height: 300px;
+      }
     }
   `]
 })
@@ -335,16 +454,21 @@ export class SkillGapComponent implements OnInit {
     this.loadSkillGaps();
   }
 
+  get safeSkillGaps(): SkillGap[] {
+    return this.skillGaps || [];
+  }
+
   loadSkillGaps(): void {
     this.skillService.getSkillGaps().subscribe({
       next: (response) => {
-        this.skillGaps = response.data;
+        this.skillGaps = response?.data || [];
         this.calculateSummary();
         this.prepareChartData();
       },
       error: (error) => {
         console.error('Error loading skill gaps:', error);
         this.snackBar.open('Error loading skill gap data', 'Close', { duration: 5000 });
+        this.skillGaps = []; // Fallback to empty array on error
       }
     });
   }
@@ -355,14 +479,37 @@ export class SkillGapComponent implements OnInit {
   }
 
   private calculateSummary(): void {
-    this.totalGaps = this.skillGaps.filter(gap => gap.gap > 0).length;
-    this.uniqueSkills = new Set(this.skillGaps.map(gap => gap.skill_id)).size;
-    this.affectedTeams = new Set(this.skillGaps.map(gap => gap.team_id)).size;
+    if (!this.skillGaps || !Array.isArray(this.skillGaps)) {
+      this.totalGaps = 0;
+      this.uniqueSkills = 0;
+      this.affectedTeams = 0;
+      return;
+    }
+    
+    this.totalGaps = this.skillGaps.filter(gap => gap?.gap > 0).length;
+    this.uniqueSkills = new Set(this.skillGaps.map(gap => gap?.skill_id).filter(id => id)).size;
+    this.affectedTeams = new Set(this.skillGaps.map(gap => gap?.team_id).filter(id => id)).size;
   }
 
   private prepareChartData(): void {
+    if (!this.skillGaps || !Array.isArray(this.skillGaps)) {
+      this.chartData = {
+        labels: [],
+        datasets: [{
+          label: 'Total Skill Gaps',
+          data: [],
+          backgroundColor: 'rgba(244, 67, 54, 0.7)',
+          borderColor: 'rgba(244, 67, 54, 1)',
+          borderWidth: 1
+        }]
+      };
+      return;
+    }
+
     // Group gaps by team
     const teamGaps = this.skillGaps.reduce((acc, gap) => {
+      if (!gap?.team_name) return acc;
+      
       if (!acc[gap.team_name]) {
         acc[gap.team_name] = 0;
       }

@@ -9,7 +9,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router, RouterModule } from '@angular/router';
 import { TeamService } from '../../core/services/team.service';
 import { Team } from '../../core/models';
-// import { TeamDialogComponent } from './team-dialog.component'; // Temporarily disabled
+import { TeamDialogComponent } from './team-dialog.component';
 
 @Component({
   selector: 'app-teams',
@@ -360,19 +360,22 @@ export class TeamsComponent implements OnInit {
   }
 
   openTeamDialog(team?: Team): void {
-    // Temporarily disabled due to compilation issues
-    // const dialogRef = this.dialog.open(TeamDialogComponent, {
-    //   width: '500px',
-    //   data: team
-    // });
+    const dialogRef = this.dialog.open(TeamDialogComponent, {
+      width: '600px',
+      maxHeight: '80vh',
+      data: team
+    });
 
-    // dialogRef.afterClosed().subscribe(result => {
-    //   if (result) {
-    //     this.loadTeams();
-    //   }
-    // });
-    
-    this.snackBar.open('Team dialog temporarily disabled', 'Close', { duration: 3000 });
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.loadTeams();
+        this.snackBar.open(
+          team ? 'Team updated successfully' : 'Team created successfully', 
+          'Close', 
+          { duration: 3000 }
+        );
+      }
+    });
   }
 
   editTeam(team: Team, event: Event): void {

@@ -32,11 +32,12 @@ export interface Team {
 }
 
 export interface Skill {
-  id: number;
+  ID: number;
   name: string;
   description: string;
-  created_at: string;
-  updated_at: string;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
 }
 
 export interface UserSkill {

@@ -108,7 +108,7 @@ interface TeamSkillInput {
               <mat-label>Add Skill Requirement</mat-label>
               <mat-select [(value)]="newSkillId" (selectionChange)="onSkillSelect()">
                 <mat-option value="">-- Select a skill --</mat-option>
-                <mat-option *ngFor="let skill of availableSkills" [value]="skill.id">
+                <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
                   {{ skill.name }}
                 </mat-option>
               </mat-select>
@@ -262,14 +262,22 @@ export class TeamDialogComponent implements OnInit {
   }
 
   private loadAvailableData(): void {
+    let usersLoaded = false;
+    let skillsLoaded = false;
+
+    const checkIfReadyToLoadTeamData = () => {
+      if (usersLoaded && skillsLoaded && this.isEdit && this.data) {
+        this.populateFormWithData();
+        this.loadTeamDetailedData();
+      }
+    };
+
     // Load all users
     this.authService.getAllUsers().subscribe({
       next: (users: User[]) => {
         this.availableUsers = users;
-        // Populate form data after users are loaded
-        if (this.isEdit && this.data) {
-          this.populateFormWithData();
-        }
+        usersLoaded = true;
+        checkIfReadyToLoadTeamData();
       },
       error: (error: any) => {
         console.error('Error loading users:', error);
@@ -279,7 +287,10 @@ export class TeamDialogComponent implements OnInit {
     // Load all skills
     this.skillService.getSkills().subscribe({
       next: (response: any) => {
+        console.log('Skills loaded:', response);
         this.availableSkills = response.data || response;
+        skillsLoaded = true;
+        checkIfReadyToLoadTeamData();
       },
       error: (error: any) => {
         console.error('Error loading skills:', error);
@@ -290,20 +301,59 @@ export class TeamDialogComponent implements OnInit {
   private populateFormWithData(): void {
     if (!this.data) return;
 
+    console.log('Populating form with team data:', this.data);
+
     // Populate form fields
     this.teamForm.patchValue({
       name: this.data.name,
-      managerId: this.data.managerId,
+      managerId: this.data.managerId || this.data.manager?.id,
       description: this.data.description
     });
 
     // Populate members
     if (this.data.members && this.data.members.length > 0) {
       this.selectedMembers = this.data.members.map((member: User) => member.id);
+      console.log('Loaded team members:', this.selectedMembers);
     }
 
     // Note: Team skills are not currently included in the Team model from backend
     // We'll load them separately if needed
+  }
+
+  private loadTeamDetailedData(): void {
+    if (!this.data?.ID) return;
+
+    // Load team members if not already included
+    if (!this.data.members || this.data.members.length === 0) {
+      this.teamService.getTeam(this.data.ID).subscribe({
+        next: (response) => {
+          if (response.data?.members) {
+            this.selectedMembers = response.data.members.map((member: User) => member.id);
+          }
+        },
+        error: (error) => {
+          console.error('Error loading team details:', error);
+        }
+      });
+    }
+
+    // Load team skills
+    this.teamService.getTeamSkills(this.data.ID).subscribe({
+      next: (response) => {
+        console.log('Team skills response:', response);
+        if (response.data) {
+          this.selectedSkills = response.data.map((teamSkill: any) => ({
+            skillId: teamSkill.skillId || teamSkill.SkillID,
+            requiredLevel: teamSkill.requiredLevel || teamSkill.RequiredLevel || 3,
+            requiredCount: teamSkill.requiredCount || teamSkill.RequiredCount || 1
+          }));
+          console.log('Loaded team skills:', this.selectedSkills);
+        }
+      },
+      error: (error) => {
+        console.error('Error loading team skills:', error);
+      }
+    });
   }
 
   onMembersChange(): void {
@@ -344,8 +394,24 @@ export class TeamDialogComponent implements OnInit {
   }
 
   getSkillName(skillId: number): string {
-    const skill = this.availableSkills.find(s => s.id === skillId);
-    return skill ? skill.name : 'Unknown Skill';
+    console.log('getSkillName called with skillId:', skillId);
+    console.log('Available skills:', this.availableSkills);
+    
+    if (!this.availableSkills || this.availableSkills.length === 0) {
+      console.log('No available skills loaded yet');
+      return 'Loading...';
+    }
+    
+    // Skills use uppercase ID property to match backend response
+    const skill = this.availableSkills.find(s => s.ID === skillId);
+    console.log('Found skill:', skill);
+    
+    if (skill) {
+      return skill.name;
+    } else {
+      console.log('Skill not found for ID:', skillId);
+      return `Unknown Skill (ID: ${skillId})`;
+    }
   }
 
   onSave(): void {
@@ -355,9 +421,7 @@ export class TeamDialogComponent implements OnInit {
       const teamData = {
         name: this.teamForm.value.name,
         managerId: this.teamForm.value.managerId,
-        description: this.teamForm.value.description,
-        memberIds: this.selectedMembers,
-        skills: this.selectedSkills
+        description: this.teamForm.value.description
       };
 
       const request = this.isEdit 
@@ -366,8 +430,29 @@ export class TeamDialogComponent implements OnInit {
 
       request.subscribe({
         next: (result) => {
-          this.isLoading = false;
-          this.dialogRef.close(result);
+          console.log('Team saved successfully:', result);
+          
+          // After saving the team, update members if any are selected
+          const teamId = this.isEdit ? this.data!.ID : result.data?.ID;
+          
+          if (teamId && this.selectedMembers.length > 0) {
+            this.teamService.assignMembersToTeam(teamId, this.selectedMembers).subscribe({
+              next: () => {
+                console.log('Members assigned successfully');
+                this.isLoading = false;
+                this.dialogRef.close(result);
+              },
+              error: (error) => {
+                console.error('Error assigning members:', error);
+                this.isLoading = false;
+                // Still close dialog as team was saved successfully
+                this.dialogRef.close(result);
+              }
+            });
+          } else {
+            this.isLoading = false;
+            this.dialogRef.close(result);
+          }
         },
         error: (error) => {
           this.isLoading = false;

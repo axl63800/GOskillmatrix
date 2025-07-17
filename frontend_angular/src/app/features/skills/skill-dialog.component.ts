@@ -92,7 +92,7 @@ export class SkillDialogComponent {
       const skillData = this.skillForm.value;
 
       const operation = this.isEdit
-        ? this.skillService.updateSkill(this.data.id, skillData)
+        ? this.skillService.updateSkill(this.data.ID, skillData)
         : this.skillService.createSkill(skillData);
 
       operation.subscribe({

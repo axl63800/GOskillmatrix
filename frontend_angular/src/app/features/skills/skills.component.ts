@@ -54,7 +54,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
             <div class="skill-stats">
               <div class="stat-item">
                 <i class="fas fa-calendar-alt"></i>
-                <span>{{ getFormattedDate(skill.created_at) }}</span>
+                <span>{{ getFormattedDate(skill.CreatedAt) }}</span>
               </div>
               <div class="stat-item">
                 <i class="fas fa-chart-line"></i>
@@ -336,7 +336,7 @@ export class SkillsComponent implements OnInit {
 
   deleteSkill(skill: Skill): void {
     if (confirm(`Are you sure you want to delete skill "${skill.name}"?`)) {
-      this.skillService.deleteSkill(skill.id).subscribe({
+      this.skillService.deleteSkill(skill.ID).subscribe({
         next: () => {
           this.snackBar.open('Skill deleted successfully', 'Close', { duration: 3000 });
           this.loadSkills();
