@@ -12,20 +12,12 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
-import { Team, UserSkill } from '../../types';
+import { Team, UserSkill, SkillGap } from '../../types';
 import { apiGet } from '../../utils/api';
 
 interface TeamSkillGapProps {
   team?: Team;
   teamId?: number;
-}
-
-interface SkillGap {
-  skillName: string;
-  required: number;
-  current: number;
-  gap: number;
-  percentage: number;
 }
 
 const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
@@ -109,13 +101,20 @@ const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
   }
 
   return (
-    <TableContainer component={Paper}>
+    <Box>
+      <Typography variant="h6" gutterBottom>
+        {team?.name ? `${team.name} - Skill Gaps` : 'Team Skill Gaps'}
+      </Typography>
+      <TableContainer component={Paper}>
       <Table size="small">
         <TableHead>
           <TableRow>
             <TableCell>Skill</TableCell>
-            <TableCell align="right">Required</TableCell>
-            <TableCell align="right">Current</TableCell>
+            <TableCell align="right">Required Level</TableCell>
+            <TableCell align="right">Average Level</TableCell>
+            <TableCell align="right">Required Count</TableCell>
+            <TableCell align="right">Current Count</TableCell>
+            <TableCell align="right">Gap</TableCell>
             <TableCell>Coverage</TableCell>
           </TableRow>
         </TableHead>
@@ -126,14 +125,19 @@ const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
                 {gap.skillName}
               </TableCell>
               <TableCell align="right">{gap.required}</TableCell>
-              <TableCell align="right">{gap.current}</TableCell>
+              <TableCell align="right">{gap.current.toFixed(1)}</TableCell>
+              <TableCell align="right">{gap.requiredCount}</TableCell>
+              <TableCell align="right">{gap.currentCount}</TableCell>
+              <TableCell align="right" sx={{ color: gap.gap > 0 ? 'error.main' : 'success.main' }}>
+                {gap.gap > 0 ? `+${gap.gap}` : gap.gap}
+              </TableCell>
               <TableCell>
                 <Box sx={{ width: '100%', mr: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <Box sx={{ width: '100%', mr: 1 }}>
                       <LinearProgress
                         variant="determinate"
-                        value={gap.percentage}
+                        value={Math.min(gap.percentage, 100)}
                         color={gap.percentage < 70 ? 'error' : 'success'}
                       />
                     </Box>
@@ -150,6 +154,7 @@ const TeamSkillGap: React.FC<TeamSkillGapProps> = ({ team, teamId }) => {
         </TableBody>
       </Table>
     </TableContainer>
+    </Box>
   );
 };
 

@@ -56,3 +56,13 @@ export interface UserSkill {
   level: number;
   interest: number;
 }
+
+export interface SkillGap {
+  skillName: string;
+  required: number;
+  current: number;
+  requiredCount: number;
+  currentCount: number;
+  gap: number;
+  percentage: number;
+}

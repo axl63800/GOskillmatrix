@@ -39,6 +39,14 @@ const TeamsManagement: React.FC = () => {
     fetchTeams();
   }, []);
 
+  // Debug effect to track teams state changes
+  useEffect(() => {
+    console.log('TeamsManagement - Teams state changed:', teams.length, 'teams');
+    teams.forEach((team, index) => {
+      console.log(`  Team ${index + 1}:`, team.name, '(ID:', team.id, ')');
+    });
+  }, [teams]);
+
   const fetchTeams = async () => {
     try {
       console.log('TeamsManagement - Fetching teams...');
@@ -62,7 +70,19 @@ const TeamsManagement: React.FC = () => {
           requiredSkills: team.requiredSkills || team.RequiredSkills || []
         })) : [];
         console.log('TeamsManagement - Transformed teams:', transformedTeams);
-        setTeams(transformedTeams);
+        console.log('TeamsManagement - Setting teams state with', transformedTeams.length, 'teams');
+        
+        // Force state update by creating a new array
+        setTeams([...transformedTeams]);
+        
+        // Also update selectedTeam if it exists to reflect any changes
+        if (selectedTeam) {
+          const updatedSelectedTeam = transformedTeams.find(t => t.id === selectedTeam.id);
+          if (updatedSelectedTeam) {
+            console.log('TeamsManagement - Updating selected team:', updatedSelectedTeam);
+            setSelectedTeam(updatedSelectedTeam);
+          }
+        }
       } else {
         const errorText = await response.text();
         console.error('Failed to fetch teams:', response.status, errorText);
@@ -101,9 +121,11 @@ const TeamsManagement: React.FC = () => {
       let response;
       if (selectedTeam) {
         // Update existing team
+        console.log('TeamsManagement - Updating team with ID:', selectedTeam.id);
         response = await apiPut(`/api/teams/${selectedTeam.id}`, teamData);
       } else {
         // Create new team
+        console.log('TeamsManagement - Creating new team');
         response = await apiPost('/api/teams', teamData);
       }
 
@@ -113,14 +135,39 @@ const TeamsManagement: React.FC = () => {
         throw new Error(`Failed to save team: ${response.status} ${errorData}`);
       }
 
+      const savedTeam = await response.json();
+      console.log('TeamsManagement - Team saved successfully:', savedTeam);
+
       setSnackbar({
         open: true,
         message: `Team ${selectedTeam ? 'updated' : 'created'} successfully`,
         severity: 'success',
       });
 
-      fetchTeams();
+      // Refresh the teams list
+      console.log('TeamsManagement - Refreshing teams list after save...');
+      await fetchTeams();
+      console.log('TeamsManagement - Teams list refreshed');
+      
+      // If we created a new team, we need to select it after fetchTeams has updated the state
+      if (!selectedTeam && savedTeam) {
+        const newTeamId = savedTeam.id || savedTeam.ID;
+        console.log('TeamsManagement - Will auto-select newly created team with ID:', newTeamId);
+        // Use setTimeout to ensure the state has been updated
+        setTimeout(() => {
+          setTeams(currentTeams => {
+            const newTeam = currentTeams.find(t => t.id === newTeamId);
+            if (newTeam) {
+              console.log('TeamsManagement - Auto-selecting newly created team:', newTeam);
+              setSelectedTeam(newTeam);
+            }
+            return currentTeams;
+          });
+        }, 100);
+      }
+      
       setIsFormOpen(false);
+      // Don't clear selectedTeam here - fetchTeams will update it with fresh data
     } catch (error) {
       console.error('Error saving team:', error);
       setSnackbar({
@@ -195,12 +242,20 @@ const TeamsManagement: React.FC = () => {
             <Grid container spacing={3}>
               <Grid item xs={12}>
                 <Paper sx={{ p: 2 }}>
-                  <TeamSkillRadar teamId={selectedTeam.id} />
+                  <TeamSkillRadar 
+                    key={`radar-${selectedTeam.id}-${selectedTeam.name}`}
+                    team={selectedTeam} 
+                    teamId={selectedTeam.id} 
+                  />
                 </Paper>
               </Grid>
               <Grid item xs={12}>
                 <Paper sx={{ p: 2 }}>
-                  <TeamSkillGap teamId={selectedTeam.id} />
+                  <TeamSkillGap 
+                    key={`gap-${selectedTeam.id}-${selectedTeam.name}`}
+                    team={selectedTeam} 
+                    teamId={selectedTeam.id} 
+                  />
                 </Paper>
               </Grid>
             </Grid>

@@ -1,0 +1,43 @@
+import { Routes } from '@angular/router';
+import { AuthGuard } from './core/guards/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    redirectTo: '/dashboard',
+    pathMatch: 'full'
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'teams',
+    loadComponent: () => import('./features/teams/teams.component').then(m => m.TeamsComponent),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'teams/:id',
+    loadComponent: () => import('./features/teams/team-detail.component').then(m => m.TeamDetailComponent),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'skills',
+    loadComponent: () => import('./features/skills/skills.component').then(m => m.SkillsComponent),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'skill-gap',
+    loadComponent: () => import('./features/skill-gap/skill-gap.component').then(m => m.SkillGapComponent),
+    canActivate: [AuthGuard]
+  },
+  {
+    path: '**',
+    redirectTo: '/dashboard'
+  }
+];

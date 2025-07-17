@@ -151,7 +151,7 @@ const TeamSkillRadar: React.FC<Props> = ({ team, teamId }) => {
   return (
     <Box sx={{ width: '100%', height: 300 }}>
       <Typography variant="h6" gutterBottom align="center">
-        Team Skills Overview
+        {team?.name ? `${team.name} - Skills Overview` : 'Team Skills Overview'}
       </Typography>
       <ResponsiveContainer>
         <RadarChart data={data}>

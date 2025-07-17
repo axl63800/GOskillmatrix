@@ -142,11 +142,14 @@ func GetMe(c *gin.Context) {
     }
 
     c.JSON(http.StatusOK, gin.H{
-        "id":    user.ID,
-        "name":  user.Name,
-        "email": user.Email,
-        "role":  user.Role,
-        "teamId": user.TeamID,
+        "id":        user.ID,
+        "name":      user.Name,
+        "email":     user.Email,
+        "role":      user.Role,
+        "teamId":    user.TeamID,
+        "jobId":     user.JobID,
+        "createdAt": user.CreatedAt,
+        "updatedAt": user.UpdatedAt,
     })
 }
 

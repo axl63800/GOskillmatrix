@@ -1,6 +1,7 @@
 package handlers
 
 import (
+    "fmt"
     "net/http"
     "strconv"
     "github.com/gin-gonic/gin"
@@ -37,7 +38,7 @@ func GetTeamByID(c *gin.Context) {
         return
     }
 
-    c.JSON(http.StatusOK, team)
+    c.JSON(http.StatusOK, gin.H{"data": team})
 }
 
 type CreateTeamInput struct {
@@ -109,7 +110,7 @@ func CreateTeam(c *gin.Context) {
 
     // Fetch the created team with its relationships
     config.DB.Preload("Members").Preload("RequiredSkills.Skill").First(&team, team.ID)
-    c.JSON(http.StatusCreated, team)
+    c.JSON(http.StatusCreated, gin.H{"data": team})
 }
 
 // PUT /teams/:id
@@ -178,7 +179,7 @@ func UpdateTeam(c *gin.Context) {
 
     // Fetch the updated team with its relationships
     config.DB.Preload("Members").Preload("RequiredSkills.Skill").First(&team, team.ID)
-    c.JSON(http.StatusOK, team)
+    c.JSON(http.StatusOK, gin.H{"data": team})
 }
 
 // DELETE /teams/:id
@@ -209,4 +210,44 @@ func DeleteTeam(c *gin.Context) {
 
     tx.Commit()
     c.Status(http.StatusNoContent)
+}
+
+// POST /teams/:id/assign-members (temporary endpoint for testing)
+func AssignMembersToTeam(c *gin.Context) {
+    teamID := c.Param("id")
+    
+    var input struct {
+        MemberIDs []uint `json:"memberIds"`
+    }
+    
+    if err := c.ShouldBindJSON(&input); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+        return
+    }
+    
+    // Clear existing members
+    if err := config.DB.Model(&models.User{}).Where("team_id = ?", teamID).Update("team_id", nil).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not clear existing members"})
+        return
+    }
+    
+    // Assign new members
+    for _, userID := range input.MemberIDs {
+        var user models.User
+        if err := config.DB.First(&user, userID).Error; err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("User %d not found", userID)})
+            return
+        }
+        
+        teamIDUint, _ := strconv.ParseUint(teamID, 10, 32)
+        teamIDPtr := uint(teamIDUint)
+        user.TeamID = &teamIDPtr
+        
+        if err := config.DB.Save(&user).Error; err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not assign member"})
+            return
+        }
+    }
+    
+    c.JSON(http.StatusOK, gin.H{"message": "Members assigned successfully"})
 }

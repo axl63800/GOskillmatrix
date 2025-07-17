@@ -26,6 +26,8 @@ func setupRouter() *gin.Engine {
 	
 	// Temporary route for testing (TODO: remove in production)
 	r.POST("/api/auth/promote/:email", handlers.PromoteToAdmin)
+	r.POST("/api/test/assign-members/:id", handlers.AssignMembersToTeam)
+	r.GET("/api/test/teams/:id", handlers.GetTeamByID)
 
 	// Protected auth routes
 	authRoutes := r.Group("/api/auth")
@@ -76,6 +78,9 @@ func setupRouter() *gin.Engine {
 		teams.GET("/:id/skills", handlers.GetTeamSkills)
 		teams.GET("/:id/skills/comparison", handlers.GetTeamSkillComparison)
 		teams.GET("/:id/skill-gaps", handlers.GetTeamSkillGaps)
+		
+		// Temporary endpoint for testing
+		teams.POST("/:id/assign-members", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.AssignMembersToTeam)
 	}
 
 	// Users routes

@@ -31,7 +31,7 @@ interface Props {
 }
 
 export default function TeamForm({ open, onClose, onSave, team }: Props) {
-  const [name, setName] = useState(team?.name || '');
+  const [name, setName] = useState('');
   const [manager, setManager] = useState<User | null>(null);
   const [members, setMembers] = useState<User[]>([]);
   const [skillRequirements, setSkillRequirements] = useState<SkillRequirement[]>([]);
@@ -39,8 +39,21 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
   const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
   const [saving, setSaving] = useState(false);
 
+  // Reset form when team changes
   useEffect(() => {
-    // Fetch available users and skills
+    if (team) {
+      console.log('TeamForm - Loading team data:', team);
+      setName(team.name || '');
+    } else {
+      setName('');
+      setManager(null);
+      setMembers([]);
+      setSkillRequirements([]);
+    }
+  }, [team]);
+
+  // Fetch available users and skills
+  useEffect(() => {
     const fetchData = async () => {
       try {
         const [usersResponse, skillsResponse] = await Promise.all([
@@ -74,21 +87,6 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
           
           console.log('TeamForm - Users loaded:', transformedUsers);
           console.log('TeamForm - Skills loaded:', transformedSkills);
-          
-          // Set team data if editing
-          if (team) {
-            setMembers(team.members || []);
-            const manager = transformedUsers.find((u: User) => u.id === team.managerId);
-            setManager(manager || null);
-            setSkillRequirements(
-              team.requiredSkills.map((rs) => ({
-                skillId: rs.skillId,
-                requiredLevel: rs.requiredLevel,
-                requiredCount: rs.requiredCount,
-                skill: rs.skill,
-              }))
-            );
-          }
         } else {
           console.error('Failed to fetch data:', {
             usersStatus: usersResponse.status,
@@ -100,7 +98,46 @@ export default function TeamForm({ open, onClose, onSave, team }: Props) {
       }
     };
     fetchData();
-  }, [team]);
+  }, []);
+
+  // Load team data when team and users/skills are available
+  useEffect(() => {
+    if (team && availableUsers.length > 0 && availableSkills.length > 0) {
+      console.log('TeamForm - Loading team data with available users/skills:', team);
+      
+      // Set manager
+      const managerId = team.managerId || (team as any).ManagerID;
+      const manager = availableUsers.find((u: User) => {
+        const userId = u.id || (u as any).ID;
+        return userId === managerId;
+      });
+      console.log('TeamForm - Setting manager:', manager, 'from managerId:', managerId);
+      setManager(manager || null);
+      
+      // Set members
+      const teamMembers = team.members || [];
+      console.log('TeamForm - Setting members:', teamMembers);
+      setMembers(teamMembers);
+      
+      // Set skill requirements
+      const requiredSkills = team.requiredSkills || (team as any).RequiredSkills || [];
+      const skillReqs = requiredSkills.map((rs: any) => {
+        const skillId = rs.skillId || rs.SkillID;
+        const skill = availableSkills.find(s => {
+          const sId = s.id || (s as any).ID;
+          return sId === skillId;
+        });
+        return {
+          skillId,
+          requiredLevel: rs.requiredLevel || rs.RequiredLevel || 1,
+          requiredCount: rs.requiredCount || rs.RequiredCount || 1,
+          skill: skill || { id: skillId, name: 'Unknown Skill', description: '' },
+        };
+      });
+      console.log('TeamForm - Setting skill requirements:', skillReqs);
+      setSkillRequirements(skillReqs);
+    }
+  }, [team, availableUsers, availableSkills]);
 
   const handleSave = async () => {
     if (!manager) return;

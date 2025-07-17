@@ -2,6 +2,7 @@ package handlers
 
 import (
     "net/http"
+    "log"
     "github.com/gin-gonic/gin"
     "skillmatrix/backend/models"
     "skillmatrix/backend/config"
@@ -17,7 +18,7 @@ func GetTeamSkills(c *gin.Context) {
         return
     }
 
-    c.JSON(http.StatusOK, team.RequiredSkills)
+    c.JSON(http.StatusOK, gin.H{"data": team.RequiredSkills})
 }
 
 // GET /teams/:id/skills/comparison
@@ -96,18 +97,33 @@ func GetTeamSkillGaps(c *gin.Context) {
     gaps := make([]SkillGap, 0)
 
     for _, rs := range team.RequiredSkills {
-        current := 0
+        currentTotal := 0
         currentCount := 0
+        memberCount := 0
 
-        // Count members with required skill level
+        log.Printf("=== Processing skill: %s (Required Level: %d, Required Count: %d) ===", rs.Skill.Name, rs.RequiredLevel, rs.RequiredCount)
+        log.Printf("Team has %d members total", len(team.Members))
+
+        // Count ALL members and check if they meet the required skill level
         for _, member := range team.Members {
+            memberLevel := 0 // Default level 0 if skill not found
+            
+            // Find the member's level for this skill
             for _, us := range member.UserSkills {
-                if us.SkillID == rs.SkillID && us.Level >= rs.RequiredLevel {
-                    currentCount++
-                }
                 if us.SkillID == rs.SkillID {
-                    current += us.Level
+                    memberLevel = us.Level
+                    currentTotal += us.Level
+                    memberCount++ // Count members who have explicitly defined this skill
+                    break
                 }
+            }
+            
+            // Check if this member meets the required level (0 is default)
+            if memberLevel >= rs.RequiredLevel {
+                currentCount++
+                log.Printf("Member %s has skill level %d (>= %d required) - COUNTED", member.Name, memberLevel, rs.RequiredLevel)
+            } else {
+                log.Printf("Member %s has skill level %d (< %d required) - NOT counted", member.Name, memberLevel, rs.RequiredLevel)
             }
         }
 
@@ -117,10 +133,20 @@ func GetTeamSkillGaps(c *gin.Context) {
             percentage = (currentCount * 100) / rs.RequiredCount
         }
 
+        // Calculate average level for this skill among all team members
+        averageLevel := 0
+        totalMembers := len(team.Members)
+        if totalMembers > 0 {
+            averageLevel = currentTotal / totalMembers
+        }
+
+        log.Printf("RESULT: currentCount=%d/%d, memberCount=%d, averageLevel=%d, gap=%d, percentage=%d", 
+            currentCount, totalMembers, memberCount, averageLevel, gap, percentage)
+
         gaps = append(gaps, SkillGap{
             SkillName:     rs.Skill.Name,
             Required:      rs.RequiredLevel,
-            Current:       current,
+            Current:       averageLevel, // Now shows average level instead of sum
             RequiredCount: rs.RequiredCount,
             CurrentCount:  currentCount,
             Gap:          gap,
