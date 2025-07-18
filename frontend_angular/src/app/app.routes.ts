@@ -51,6 +51,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'user-management',
+    loadComponent: () => import('./features/user-management/user-management.component').then(m => m.UserManagementComponent),
+    canActivate: [AuthGuard]
+  },
+  {
     path: '**',
     redirectTo: '/dashboard'
   }

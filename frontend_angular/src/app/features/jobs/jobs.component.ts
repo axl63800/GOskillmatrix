@@ -12,6 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { JobService } from '../../core/services/job.service';
 import { SkillService } from '../../core/services/skill.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { Job, Skill, JobSkill } from '../../core/models';
 
 @Component({
@@ -39,15 +40,20 @@ import { Job, Skill, JobSkill } from '../../core/models';
             <h1>Jobs Management</h1>
           </div>
           <div class="header-actions">
-            <button mat-raised-button color="primary" (click)="startCreateJob()" *ngIf="!showCreateForm">
+            <button mat-raised-button color="primary" (click)="startCreateJob()" 
+                    *ngIf="!showCreateForm && canManageJobs()">
               <i class="fas fa-plus"></i>
               Create Job
             </button>
           </div>
         </div>
-        <div class="admin-note">
+        <div class="admin-note" *ngIf="!canManageJobs()">
           <i class="fas fa-info-circle"></i>
-          <span>Note: Creating, editing, or deleting jobs requires ADMIN or SKILL_MANAGER role. Test credentials: test&#64;example.com / password123</span>
+          <span>Note: You need ADMIN or SKILL_MANAGER role to create, edit, or delete jobs. Contact your administrator for access.</span>
+        </div>
+        <div class="admin-note" *ngIf="canManageJobs()">
+          <i class="fas fa-info-circle"></i>
+          <span>Note: You have permission to manage jobs. Test credentials: test&#64;example.com / password123</span>
         </div>
       </div>
 
@@ -207,7 +213,7 @@ import { Job, Skill, JobSkill } from '../../core/models';
                       <i class="fas fa-briefcase"></i>
                       {{ job.name }}
                     </div>
-                    <div class="job-actions">
+                    <div class="job-actions" *ngIf="canManageJobs()">
                       <button mat-icon-button color="primary" (click)="editJob(job)">
                         <i class="fas fa-edit"></i>
                       </button>
@@ -533,6 +539,7 @@ export class JobsComponent implements OnInit {
   constructor(
     private jobService: JobService,
     private skillService: SkillService,
+    private permissionService: PermissionService,
     private snackBar: MatSnackBar
   ) {}
 
@@ -781,5 +788,9 @@ export class JobsComponent implements OnInit {
     }
     this.editingSkillIndex = null;
     this.originalSkillBeforeEdit = null;
+  }
+
+  canManageJobs(): boolean {
+    return this.permissionService.canManageJobs();
   }
 }

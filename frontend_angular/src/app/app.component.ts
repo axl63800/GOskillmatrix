@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { AuthService } from './core/services/auth.service';
+import { PermissionService } from './core/services/permission.service';
 
 @Component({
   selector: 'app-root',
@@ -42,25 +43,29 @@ import { AuthService } from './core/services/auth.service';
               <i class="fas fa-tachometer-alt"></i>
               <span>Dashboard</span>
             </a>
-            <a mat-list-item routerLink="/teams" routerLinkActive="active">
+            <a mat-list-item routerLink="/teams" routerLinkActive="active" *ngIf="permissionService.canManageTeams()">
               <i class="fas fa-users"></i>
               <span>Teams</span>
             </a>
-            <a mat-list-item routerLink="/skills" routerLinkActive="active">
+            <a mat-list-item routerLink="/skills" routerLinkActive="active" *ngIf="permissionService.canManageSkills()">
               <i class="fas fa-brain"></i>
               <span>Skills</span>
             </a>
-            <a mat-list-item routerLink="/jobs" routerLinkActive="active">
+            <a mat-list-item routerLink="/jobs" routerLinkActive="active" *ngIf="permissionService.canManageJobs()">
               <i class="fas fa-briefcase"></i>
               <span>Jobs</span>
             </a>
-            <a mat-list-item routerLink="/skill-gap" routerLinkActive="active">
+            <a mat-list-item routerLink="/skill-gap" routerLinkActive="active" *ngIf="permissionService.canViewReports()">
               <i class="fas fa-chart-bar"></i>
               <span>Skill Gap Analysis</span>
             </a>
             <a mat-list-item routerLink="/profile" routerLinkActive="active">
               <i class="fas fa-user-circle"></i>
               <span>My Profile</span>
+            </a>
+            <a mat-list-item routerLink="/user-management" routerLinkActive="active" *ngIf="permissionService.canManageUsers()">
+              <i class="fas fa-users-cog"></i>
+              <span>User Management</span>
             </a>
           </mat-nav-list>
         </mat-sidenav>
@@ -123,7 +128,10 @@ import { AuthService } from './core/services/auth.service';
 export class AppComponent {
   @ViewChild('drawer') drawer!: MatSidenav;
 
-  constructor(public authService: AuthService) {}
+  constructor(
+    public authService: AuthService,
+    public permissionService: PermissionService
+  ) {}
 
   logout() {
     this.authService.logout();

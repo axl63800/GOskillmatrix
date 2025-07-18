@@ -10,6 +10,7 @@ const (
 	RoleAdmin          Role = "ADMIN"
 	RoleSkillManager   Role = "SKILL_MANAGER"
 	RoleTeamManager    Role = "TEAM_MANAGER"
+	RoleJobManager     Role = "JOB_MANAGER"
 	RoleUser          Role = "USER"
 )
 

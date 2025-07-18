@@ -7,6 +7,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { SkillService } from '../../core/services/skill.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { Skill } from '../../core/models';
 import { SkillDialogComponent } from './skill-dialog.component';
 
@@ -31,10 +32,14 @@ import { SkillDialogComponent } from './skill-dialog.component';
             <h1>Skills Management</h1>
             <div class="skills-count-badge">{{ skills?.length || 0 }} skills</div>
           </div>
-          <button mat-raised-button color="primary" (click)="openSkillDialog()" class="add-button">
+          <button mat-raised-button color="primary" (click)="openSkillDialog()" class="add-button" *ngIf="permissionService.canManageSkills()">
             <i class="fas fa-plus"></i>
             Add Skill
           </button>
+        </div>
+        <div class="admin-note" *ngIf="!permissionService.canManageSkills()">
+          <i class="fas fa-info-circle"></i>
+          <span>Note: You need ADMIN or SKILL_MANAGER role to manage skills. Contact your administrator for access.</span>
         </div>
       </div>
 
@@ -70,7 +75,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
             </div>
           </mat-card-content>
           
-          <mat-card-actions class="skill-actions">
+          <mat-card-actions class="skill-actions" *ngIf="permissionService.canManageSkills()">
             <button mat-button color="primary" (click)="editSkill(skill)">
               <i class="fas fa-edit"></i>
               Edit
@@ -288,6 +293,22 @@ import { SkillDialogComponent } from './skill-dialog.component';
       color: #999;
       margin-bottom: 30px;
     }
+
+    .admin-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 10px 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+      color: white;
+      font-size: 0.9rem;
+    }
+
+    .admin-note i {
+      color: #ffd700;
+    }
   `]
 })
 export class SkillsComponent implements OnInit {
@@ -296,6 +317,7 @@ export class SkillsComponent implements OnInit {
 
   constructor(
     private skillService: SkillService,
+    public permissionService: PermissionService,
     private dialog: MatDialog,
     private snackBar: MatSnackBar
   ) {}

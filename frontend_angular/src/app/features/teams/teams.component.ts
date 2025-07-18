@@ -8,6 +8,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router, RouterModule } from '@angular/router';
 import { TeamService } from '../../core/services/team.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { Team, TeamSkillGap } from '../../core/models';
 import { TeamDialogComponent } from './team-dialog.component';
 
@@ -33,10 +34,14 @@ import { TeamDialogComponent } from './team-dialog.component';
             <h1>Teams Management</h1>
             <div class="team-count-badge">{{ teams.length }} teams</div>
           </div>
-          <button mat-raised-button color="primary" (click)="openTeamDialog()" class="add-button">
+          <button mat-raised-button color="primary" (click)="openTeamDialog()" class="add-button" *ngIf="permissionService.canManageTeams()">
             <i class="fas fa-plus"></i>
             Add Team
           </button>
+        </div>
+        <div class="admin-note" *ngIf="!permissionService.canManageTeams()">
+          <i class="fas fa-info-circle"></i>
+          <span>Note: You need ADMIN, SKILL_MANAGER, or TEAM_MANAGER role to manage teams. Contact your administrator for access.</span>
         </div>
       </div>
 
@@ -113,7 +118,7 @@ import { TeamDialogComponent } from './team-dialog.component';
           </mat-card-content>
           
           <mat-card-actions class="team-actions">
-            <button mat-button color="primary" (click)="editTeam(team, $event)">
+            <button mat-button color="primary" (click)="editTeam(team, $event)" *ngIf="permissionService.canManageTeams()">
               <i class="fas fa-edit"></i>
               Edit
             </button>
@@ -121,7 +126,7 @@ import { TeamDialogComponent } from './team-dialog.component';
               <i class="fas fa-eye"></i>
               View
             </button>
-            <button mat-button color="warn" (click)="deleteTeam(team, $event)">
+            <button mat-button color="warn" (click)="deleteTeam(team, $event)" *ngIf="permissionService.canManageTeams()">
               <i class="fas fa-trash"></i>
               Delete
             </button>
@@ -443,6 +448,22 @@ import { TeamDialogComponent } from './team-dialog.component';
       border-radius: 8px;
       border: 1px dashed #dee2e6;
     }
+
+    .admin-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 10px 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+      color: white;
+      font-size: 0.9rem;
+    }
+
+    .admin-note i {
+      color: #ffd700;
+    }
   `]
 })
 export class TeamsComponent implements OnInit {
@@ -452,6 +473,7 @@ export class TeamsComponent implements OnInit {
 
   constructor(
     private teamService: TeamService,
+    public permissionService: PermissionService,
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private router: Router

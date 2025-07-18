@@ -60,9 +60,9 @@ func setupRouter() *gin.Engine {
 	// Protected jobs routes (write operations)
 	jobs := api.Group("/jobs")
 	{
-		jobs.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.CreateJob)
-		jobs.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.UpdateJob)
-		jobs.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager), handlers.DeleteJob)
+		jobs.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleJobManager), handlers.CreateJob)
+		jobs.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleJobManager), handlers.UpdateJob)
+		jobs.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleJobManager), handlers.DeleteJob)
 	}
 
 	// Teams routes
@@ -70,9 +70,9 @@ func setupRouter() *gin.Engine {
 	{
 		teams.GET("", handlers.GetTeams)
 		teams.GET("/:id", handlers.GetTeamByID)
-		teams.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.CreateTeam)
-		teams.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.UpdateTeam)
-		teams.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.DeleteTeam)
+		teams.POST("", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager), handlers.CreateTeam)
+		teams.PUT("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager), handlers.UpdateTeam)
+		teams.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager), handlers.DeleteTeam)
 
 		// Team skills routes
 		teams.GET("/:id/skills", handlers.GetTeamSkills)
@@ -80,7 +80,7 @@ func setupRouter() *gin.Engine {
 		teams.GET("/:id/skill-gaps", handlers.GetTeamSkillGaps)
 		
 		// Temporary endpoint for testing
-		teams.POST("/:id/assign-members", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.AssignMembersToTeam)
+		teams.POST("/:id/assign-members", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager), handlers.AssignMembersToTeam)
 	}
 
 	// Users routes
@@ -89,6 +89,8 @@ func setupRouter() *gin.Engine {
 		users.GET("", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUsers)
 		users.GET("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUserByID)
 		users.PUT("/me/job", handlers.UpdateMyJob)
+		users.PUT("/:id/role", middleware.RoleAuth(models.RoleAdmin), handlers.UpdateUserRole)
+		users.DELETE("/:id", middleware.RoleAuth(models.RoleAdmin), handlers.DeleteUser)
 	}
 
 	// User skills routes
