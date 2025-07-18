@@ -50,6 +50,10 @@ import { AuthService } from './core/services/auth.service';
               <i class="fas fa-brain"></i>
               <span>Skills</span>
             </a>
+            <a mat-list-item routerLink="/jobs" routerLinkActive="active">
+              <i class="fas fa-briefcase"></i>
+              <span>Jobs</span>
+            </a>
             <a mat-list-item routerLink="/skill-gap" routerLinkActive="active">
               <i class="fas fa-chart-bar"></i>
               <span>Skill Gap Analysis</span>

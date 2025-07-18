@@ -11,7 +11,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { AuthService } from '../../core/services/auth.service';
 import { SkillService } from '../../core/services/skill.service';
-import { User, Skill, UserSkill } from '../../core/models';
+import { JobService } from '../../core/services/job.service';
+import { User, Skill, UserSkill, Job } from '../../core/models';
 
 @Component({
   selector: 'app-user-profile',
@@ -58,6 +59,62 @@ import { User, Skill, UserSkill } from '../../core/models';
               <div class="stat-item">
                 <i class="fas fa-chart-line"></i>
                 <span>{{ getAverageLevel() }} Avg Level</span>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <!-- Job Information Section -->
+      <div class="job-section">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Job Information</mat-card-title>
+            <button mat-raised-button color="primary" (click)="showJobSelection = true" *ngIf="!showJobSelection">
+              <i class="fas fa-briefcase"></i>
+              {{ currentUser?.jobId ? 'Change Job' : 'Select Job' }}
+            </button>
+          </mat-card-header>
+          
+          <mat-card-content>
+            <div *ngIf="currentUser?.jobId && !showJobSelection" class="current-job">
+              <div class="job-info">
+                <i class="fas fa-briefcase job-icon"></i>
+                <div>
+                  <h3>{{ currentJobName || 'Loading job info...' }}</h3>
+                  <p>{{ currentJobDescription || 'No description available' }}</p>
+                </div>
+              </div>
+            </div>
+            
+            <div *ngIf="!currentUser?.jobId && !showJobSelection" class="no-job">
+              <div class="no-job-message">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3>No Job Assigned</h3>
+                <p>You need to select a job to see skill gap analysis and get personalized recommendations.</p>
+              </div>
+            </div>
+            
+            <!-- Job Selection Form -->
+            <div *ngIf="showJobSelection" class="job-selection-form">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Select Job</mat-label>
+                <mat-select [(value)]="selectedJobId">
+                  <mat-option [value]="null">-- No Job --</mat-option>
+                  <mat-option *ngFor="let job of availableJobs" [value]="job.ID">
+                    {{ job.name }} - {{ job.description }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              
+              <div class="form-actions">
+                <button mat-raised-button color="primary" (click)="updateUserJob()" [disabled]="selectedJobId === undefined">
+                  <i class="fas fa-save"></i>
+                  Update Job
+                </button>
+                <button mat-button (click)="cancelJobSelection()">
+                  Cancel
+                </button>
               </div>
             </div>
           </mat-card-content>
@@ -252,6 +309,7 @@ import { User, Skill, UserSkill } from '../../core/models';
     }
 
     .profile-section,
+    .job-section,
     .skills-section {
       margin-bottom: 20px;
     }
@@ -284,6 +342,63 @@ import { User, Skill, UserSkill } from '../../core/models';
 
     .stat-item i {
       color: #667eea;
+    }
+
+    .current-job,
+    .no-job {
+      padding: 20px;
+    }
+
+    .job-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .job-icon {
+      font-size: 2rem;
+      color: #667eea;
+      min-width: 40px;
+    }
+
+    .job-info h3 {
+      margin: 0 0 8px 0;
+      color: #333;
+      font-size: 1.2rem;
+    }
+
+    .job-info p {
+      margin: 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .no-job-message {
+      text-align: center;
+      color: #f44336;
+    }
+
+    .no-job-message i {
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+
+    .no-job-message h3 {
+      margin: 0 0 8px 0;
+      color: #f44336;
+    }
+
+    .no-job-message p {
+      margin: 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .job-selection-form {
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      margin: 15px;
     }
 
     .add-skill-form {
@@ -465,10 +580,17 @@ export class UserProfileComponent implements OnInit {
   currentUser: User | null = null;
   userSkills: UserSkill[] = [];
   availableSkills: Skill[] = [];
+  availableJobs: Job[] = [];
   showAddSkill = false;
   newSkillId: number | null = null;
   newSkillLevel = 1;
   newSkillInterest = 1;
+  
+  // Job management properties
+  showJobSelection = false;
+  selectedJobId: number | null = null;
+  currentJobName: string | null = null;
+  currentJobDescription: string | null = null;
   
   // Edit mode properties
   editingSkill: UserSkill | null = null;
@@ -478,6 +600,7 @@ export class UserProfileComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private skillService: SkillService,
+    private jobService: JobService,
     private snackBar: MatSnackBar
   ) {}
 
@@ -485,6 +608,8 @@ export class UserProfileComponent implements OnInit {
     this.loadCurrentUser();
     this.loadUserSkills();
     this.loadAvailableSkills();
+    this.loadAvailableJobs();
+    this.loadCurrentJob();
   }
 
   loadCurrentUser(): void {
@@ -644,5 +769,69 @@ export class UserProfileComponent implements OnInit {
     }
     
     return 'fas fa-code';
+  }
+
+  loadAvailableJobs(): void {
+    this.jobService.getJobs().subscribe({
+      next: (response: any) => {
+        // Handle both ApiResponse<T> format and direct array
+        const jobs = Array.isArray(response) ? response : (response?.data || []);
+        this.availableJobs = jobs;
+        console.log('Available jobs loaded:', this.availableJobs);
+      },
+      error: (error) => {
+        console.error('Error loading available jobs:', error);
+        this.snackBar.open('Failed to load available jobs', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
+  loadCurrentJob(): void {
+    if (this.currentUser?.jobId) {
+      this.jobService.getJob(this.currentUser.jobId).subscribe({
+        next: (job: any) => {
+          this.currentJobName = job.name;
+          this.currentJobDescription = job.description;
+          console.log('Current job loaded:', job);
+        },
+        error: (error) => {
+          console.error('Error loading current job:', error);
+          this.currentJobName = 'Unknown Job';
+          this.currentJobDescription = 'Unable to load job details';
+        }
+      });
+    }
+  }
+
+  updateUserJob(): void {
+    if (this.selectedJobId !== undefined) {
+      this.jobService.updateMyJob(this.selectedJobId).subscribe({
+        next: (response) => {
+          this.snackBar.open('Job updated successfully', 'Close', { duration: 3000 });
+          
+          // Update local user data
+          if (this.currentUser) {
+            this.currentUser.jobId = this.selectedJobId || undefined;
+            
+            // Update localStorage
+            localStorage.setItem('auth_user', JSON.stringify(this.currentUser));
+            
+            // Reload current job info
+            this.loadCurrentJob();
+          }
+          
+          this.cancelJobSelection();
+        },
+        error: (error) => {
+          console.error('Error updating job:', error);
+          this.snackBar.open('Failed to update job', 'Close', { duration: 3000 });
+        }
+      });
+    }
+  }
+
+  cancelJobSelection(): void {
+    this.showJobSelection = false;
+    this.selectedJobId = this.currentUser?.jobId || null;
   }
 }

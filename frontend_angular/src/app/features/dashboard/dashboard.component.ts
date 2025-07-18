@@ -14,6 +14,7 @@ import {
 } from 'chart.js';
 import { TeamService } from '../../core/services/team.service';
 import { SkillService } from '../../core/services/skill.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Team, Skill, SkillGap, ApiResponse } from '../../core/models';
 
 // Register Chart.js components
@@ -107,7 +108,7 @@ Chart.register(...registerables);
             <mat-card-title>Skill Gap Overview</mat-card-title>
           </mat-card-header>
           <mat-card-content>
-            <div class="chart-container" *ngIf="skillGapChartData">
+            <div class="chart-container" *ngIf="skillGapChartData && skillGapCount > 0">
               <canvas 
                 baseChart
                 [data]="skillGapChartData"
@@ -115,8 +116,14 @@ Chart.register(...registerables);
                 [type]="chartType">
               </canvas>
             </div>
+            <div *ngIf="skillGapChartData && skillGapCount === 0" class="no-data-message">
+              <mat-icon>check_circle</mat-icon>
+              <p>No skill gaps detected!</p>
+              <small>{{ hasJob ? 'You meet all requirements for your current job.' : 'You need to be assigned to a job to see skill gaps.' }}</small>
+            </div>
             <div *ngIf="!skillGapChartData" class="loading-message">
-              Loading chart data...
+              <mat-icon>hourglass_empty</mat-icon>
+              <p>Loading skill gaps...</p>
             </div>
           </mat-card-content>
         </mat-card>
@@ -132,6 +139,10 @@ Chart.register(...registerables);
           <button mat-raised-button color="accent" routerLink="/skills">
             <i class="fas fa-brain"></i>
             Manage Skills
+          </button>
+          <button mat-raised-button color="secondary" routerLink="/jobs">
+            <i class="fas fa-briefcase"></i>
+            Manage Jobs
           </button>
           <button mat-raised-button color="warn" routerLink="/skill-gap">
             <i class="fas fa-chart-bar"></i>
@@ -290,6 +301,35 @@ Chart.register(...registerables);
       color: #666;
     }
 
+    .no-data-message {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      color: #4caf50;
+      text-align: center;
+    }
+
+    .no-data-message mat-icon {
+      font-size: 48px;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 16px;
+    }
+
+    .no-data-message p {
+      font-size: 18px;
+      margin: 0 0 8px 0;
+      font-weight: 500;
+    }
+
+    .no-data-message small {
+      font-size: 14px;
+      color: #666;
+      margin: 0;
+    }
+
     .quick-actions {
       background: rgba(255,255,255,0.95);
       backdrop-filter: blur(10px);
@@ -343,6 +383,7 @@ export class DashboardComponent implements OnInit {
   skillCount = 0;
   skillGapCount = 0;
   totalMembers = 0;
+  hasJob = false;
   
   // Cached calculated values to prevent ExpressionChangedAfterItHasBeenCheckedError
   activeTeamsPercentage = 0;
@@ -429,11 +470,13 @@ export class DashboardComponent implements OnInit {
   constructor(
     private teamService: TeamService,
     private skillService: SkillService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.calculateStaticValues();
+    this.checkUserJob();
     this.loadDashboardData();
   }
 
@@ -441,6 +484,18 @@ export class DashboardComponent implements OnInit {
     // Calculate static values once to prevent expression change errors
     this.skillsProgress = Math.round(Math.random() * 30 + 70); // Simulated progress between 70-100
     this.averageSkillLevel = `${Math.round(Math.random() * 2 + 3)}/5`; // Simulated between 3-5
+  }
+
+  private checkUserJob(): void {
+    // Check if user has a job assigned to determine if skill gaps can be calculated
+    const user = this.authService.getCurrentUser();
+    if (user) {
+      this.hasJob = user.jobId != null;
+      console.log('User has job:', this.hasJob, 'jobId:', user.jobId);
+    } else {
+      this.hasJob = false;
+    }
+    this.cdr.markForCheck();
   }
 
   private loadDashboardData(): void {
@@ -491,12 +546,17 @@ export class DashboardComponent implements OnInit {
         // Handle both ApiResponse<T> format and direct array
         const skillGaps = Array.isArray(response) ? response : (response?.data || []);
         this.skillGapCount = skillGaps.length;
+        this.hasJob = skillGaps.length > 0 || (Array.isArray(response) && response.length >= 0);
         this.prepareChartData(skillGaps);
         this.updateCalculatedValues();
         this.cdr.markForCheck();
       },
       error: (error: any) => {
         console.error('Error loading skill gaps:', error);
+        // Check if error is due to no job assigned
+        if (error.status === 404 || error.error?.error?.includes('job not found')) {
+          this.hasJob = false;
+        }
         this.skillGapCount = 0;
         this.prepareChartData([]);
         this.updateCalculatedValues();

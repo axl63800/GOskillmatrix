@@ -32,3 +32,33 @@ func GetUserByID(c *gin.Context) {
 	
 	c.JSON(http.StatusOK, user)
 }
+
+type UpdateJobRequest struct {
+	JobID *uint `json:"jobId"`
+}
+
+// UpdateMyJob updates the current user's job
+func UpdateMyJob(c *gin.Context) {
+	userID := c.MustGet("userID").(uint)
+	
+	var input UpdateJobRequest
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	
+	var user models.User
+	if err := config.DB.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		return
+	}
+	
+	// Update the job
+	user.JobID = input.JobID
+	if err := config.DB.Save(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update job"})
+		return
+	}
+	
+	c.JSON(http.StatusOK, gin.H{"message": "Job updated successfully"})
+}

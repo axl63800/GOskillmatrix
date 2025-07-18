@@ -88,6 +88,7 @@ func setupRouter() *gin.Engine {
 	{
 		users.GET("", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUsers)
 		users.GET("/:id", middleware.RoleAuth(models.RoleAdmin, models.RoleTeamManager), handlers.GetUserByID)
+		users.PUT("/me/job", handlers.UpdateMyJob)
 	}
 
 	// User skills routes

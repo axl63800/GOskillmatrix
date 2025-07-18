@@ -115,3 +115,25 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
 }
+
+export interface Job {
+  ID: number;
+  name: string;
+  description: string;
+  skills?: JobSkill[];
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
+}
+
+export interface JobSkill {
+  ID: number;
+  jobId: number;
+  skillId: number;
+  skill?: Skill;
+  minLevel: number;
+  seniority: string;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
+}

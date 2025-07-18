@@ -36,6 +36,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'jobs',
+    loadComponent: () => import('./features/jobs/jobs.component').then(m => m.JobsComponent),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'skill-gap',
     loadComponent: () => import('./features/skill-gap/skill-gap.component').then(m => m.SkillGapComponent),
     canActivate: [AuthGuard]
