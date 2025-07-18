@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, tap, catchError, of, switchMap, map } from 'rxjs';
-import { LoginRequest, LoginResponse, User } from '../models';
+import { LoginRequest, RegisterRequest, LoginResponse, User } from '../models';
 
 @Injectable({
   providedIn: 'root'
@@ -27,6 +27,27 @@ export class AuthService {
         switchMap(response => {
           localStorage.setItem(this.TOKEN_KEY, response.token);
           // Get user info after successful login
+          return this.getCurrentUserFromAPI().pipe(
+            map(user => ({
+              token: response.token,
+              user: user
+            }))
+          );
+        }),
+        tap(response => {
+          this.setAuthData(response.token, response.user);
+          this.currentUserSubject.next(response.user);
+        }),
+        catchError(this.handleError.bind(this))
+      );
+  }
+
+  register(registerData: RegisterRequest): Observable<LoginResponse> {
+    return this.http.post<{token: string}>(`${this.API_URL}/auth/register`, registerData)
+      .pipe(
+        switchMap(response => {
+          localStorage.setItem(this.TOKEN_KEY, response.token);
+          // Get user info after successful registration
           return this.getCurrentUserFromAPI().pipe(
             map(user => ({
               token: response.token,

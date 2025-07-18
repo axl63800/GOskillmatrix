@@ -9,7 +9,6 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSliderModule } from '@angular/material/slider';
 import { AuthService } from '../../core/services/auth.service';
 import { SkillService } from '../../core/services/skill.service';
 import { User, Skill, UserSkill } from '../../core/models';
@@ -27,8 +26,7 @@ import { User, Skill, UserSkill } from '../../core/models';
     MatDialogModule,
     MatSnackBarModule,
     MatSelectModule,
-    MatFormFieldModule,
-    MatSliderModule
+    MatFormFieldModule
   ],
   template: `
     <div class="profile-container">
@@ -91,23 +89,27 @@ import { User, Skill, UserSkill } from '../../core/models';
                   </mat-select>
                 </mat-form-field>
                 
-                <div class="level-selector">
-                  <label>Level: {{ newSkillLevel }}</label>
-                  <mat-slider 
-                    min="1" 
-                    max="5" 
-                    step="1" 
-                    [(ngModel)]="newSkillLevel"
-                    class="skill-slider">
-                  </mat-slider>
-                  <div class="level-labels">
-                    <span class="level-label">Beginner</span>
-                    <span class="level-label">Novice</span>
-                    <span class="level-label">Intermediate</span>
-                    <span class="level-label">Advanced</span>
-                    <span class="level-label">Expert</span>
-                  </div>
-                </div>
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Skill Level</mat-label>
+                  <mat-select [(value)]="newSkillLevel">
+                    <mat-option [value]="1">1 - Beginner</mat-option>
+                    <mat-option [value]="2">2 - Novice</mat-option>
+                    <mat-option [value]="3">3 - Intermediate</mat-option>
+                    <mat-option [value]="4">4 - Advanced</mat-option>
+                    <mat-option [value]="5">5 - Expert</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Interest Level</mat-label>
+                  <mat-select [(value)]="newSkillInterest">
+                    <mat-option [value]="1">1 - Low</mat-option>
+                    <mat-option [value]="2">2 - Limited</mat-option>
+                    <mat-option [value]="3">3 - Moderate</mat-option>
+                    <mat-option [value]="4">4 - High</mat-option>
+                    <mat-option [value]="5">5 - Very High</mat-option>
+                  </mat-select>
+                </mat-form-field>
               </div>
               
               <div class="form-actions">
@@ -466,6 +468,7 @@ export class UserProfileComponent implements OnInit {
   showAddSkill = false;
   newSkillId: number | null = null;
   newSkillLevel = 1;
+  newSkillInterest = 1;
   
   // Edit mode properties
   editingSkill: UserSkill | null = null;
@@ -518,7 +521,7 @@ export class UserProfileComponent implements OnInit {
     if (!this.newSkillId) return;
 
     // Use updateMySkill to add a new skill (backend creates if not exists)
-    this.skillService.updateMySkill(this.newSkillId, this.newSkillLevel, this.newSkillLevel).subscribe({
+    this.skillService.updateMySkill(this.newSkillId, this.newSkillLevel, this.newSkillInterest).subscribe({
       next: () => {
         this.snackBar.open('Skill added successfully', 'Close', { duration: 3000 });
         this.loadUserSkills();
@@ -580,6 +583,7 @@ export class UserProfileComponent implements OnInit {
     this.showAddSkill = false;
     this.newSkillId = null;
     this.newSkillLevel = 1;
+    this.newSkillInterest = 1;
   }
 
   getAverageLevel(): number {

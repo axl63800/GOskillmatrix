@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,6 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    RouterModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -63,6 +64,10 @@ import { AuthService } from '../../core/services/auth.service';
               </button>
             </div>
           </form>
+          
+          <div class="register-link">
+            <p>Don't have an account? <a [routerLink]="['/register']">Create one</a></p>
+          </div>
         </mat-card-content>
       </mat-card>
     </div>
@@ -94,6 +99,21 @@ import { AuthService } from '../../core/services/auth.service';
     mat-card-title {
       text-align: center;
       margin-bottom: 20px;
+    }
+
+    .register-link {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .register-link a {
+      color: #667eea;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .register-link a:hover {
+      text-decoration: underline;
     }
   `]
 })
