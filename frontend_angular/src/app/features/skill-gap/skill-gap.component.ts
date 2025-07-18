@@ -459,13 +459,13 @@ export class SkillGapComponent implements OnInit {
   }
 
   loadSkillGaps(): void {
-    this.skillService.getSkillGaps().subscribe({
-      next: (response) => {
-        this.skillGaps = response?.data || [];
+    this.skillService.getMySkillGaps().subscribe({
+      next: (response: SkillGap[]) => {
+        this.skillGaps = response || [];
         this.calculateSummary();
         this.prepareChartData();
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading skill gaps:', error);
         this.snackBar.open('Error loading skill gap data', 'Close', { duration: 5000 });
         this.skillGaps = []; // Fallback to empty array on error

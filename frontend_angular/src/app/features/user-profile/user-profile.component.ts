@@ -1,0 +1,518 @@
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTableModule } from '@angular/material/table';
+import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSliderModule } from '@angular/material/slider';
+import { AuthService } from '../../core/services/auth.service';
+import { SkillService } from '../../core/services/skill.service';
+import { User, Skill, UserSkill } from '../../core/models';
+
+@Component({
+  selector: 'app-user-profile',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    MatDialogModule,
+    MatSnackBarModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    MatSliderModule
+  ],
+  template: `
+    <div class="profile-container">
+      <div class="header">
+        <div class="header-content">
+          <div class="title-section">
+            <i class="fas fa-user header-icon"></i>
+            <h1>My Profile</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Information Card -->
+      <div class="profile-section">
+        <mat-card class="user-info-card">
+          <mat-card-header>
+            <div class="user-avatar">
+              <i class="fas fa-user-circle"></i>
+            </div>
+            <mat-card-title>{{ currentUser?.name || 'User' }}</mat-card-title>
+            <mat-card-subtitle>{{ currentUser?.email || 'email@example.com' }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="user-stats">
+              <div class="stat-item">
+                <i class="fas fa-brain"></i>
+                <span>{{ userSkills.length }} Skills</span>
+              </div>
+              <div class="stat-item">
+                <i class="fas fa-chart-line"></i>
+                <span>{{ getAverageLevel() }} Avg Level</span>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <!-- My Skills Section -->
+      <div class="skills-section">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>My Skills</mat-card-title>
+            <button mat-raised-button color="primary" (click)="showAddSkill = true" *ngIf="!showAddSkill">
+              <i class="fas fa-plus"></i>
+              Add Skill
+            </button>
+          </mat-card-header>
+          
+          <!-- Add New Skill Form -->
+          <div class="add-skill-form" *ngIf="showAddSkill">
+            <mat-card-content>
+              <h3>Add New Skill</h3>
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="skill-select">
+                  <mat-label>Select Skill</mat-label>
+                  <mat-select [(value)]="newSkillId">
+                    <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                      {{ skill.name }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+                
+                <div class="level-selector">
+                  <label>Level: {{ newSkillLevel }}</label>
+                  <mat-slider 
+                    min="1" 
+                    max="5" 
+                    step="1" 
+                    [(ngModel)]="newSkillLevel"
+                    class="skill-slider">
+                  </mat-slider>
+                  <div class="level-labels">
+                    <span class="level-label">Beginner</span>
+                    <span class="level-label">Novice</span>
+                    <span class="level-label">Intermediate</span>
+                    <span class="level-label">Advanced</span>
+                    <span class="level-label">Expert</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="form-actions">
+                <button mat-raised-button color="primary" (click)="addUserSkill()" [disabled]="!newSkillId">
+                  <i class="fas fa-save"></i>
+                  Add Skill
+                </button>
+                <button mat-button (click)="cancelAddSkill()">
+                  Cancel
+                </button>
+              </div>
+            </mat-card-content>
+          </div>
+
+          <!-- Skills List -->
+          <mat-card-content>
+            <div *ngIf="userSkills.length > 0; else noSkills">
+              <div class="skills-grid">
+                <div *ngFor="let userSkill of userSkills" class="skill-item">
+                  <div class="skill-header">
+                    <div class="skill-name">
+                      <i class="{{ getSkillIcon(userSkill.skill?.name) }}"></i>
+                      {{ userSkill.skill?.name || 'Unknown Skill' }}
+                    </div>
+                    <div class="skill-actions">
+                      <button mat-icon-button color="primary" (click)="editUserSkill(userSkill)">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button mat-icon-button color="warn" (click)="deleteUserSkill(userSkill)">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div class="skill-level">
+                    <span class="level-badge level-{{ userSkill.level }}">
+                      Level {{ userSkill.level }}
+                    </span>
+                    <span class="level-name">{{ getLevelName(userSkill.level) }}</span>
+                  </div>
+                  
+                  <div class="skill-progress">
+                    <div class="progress-bar">
+                      <div class="progress-fill" [style.width.%]="(userSkill.level / 5) * 100"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <ng-template #noSkills>
+              <div class="no-skills">
+                <i class="fas fa-brain"></i>
+                <h3>No skills added yet</h3>
+                <p>Add your first skill to get started!</p>
+              </div>
+            </ng-template>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .profile-container {
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+
+    .header {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .header-icon {
+      font-size: 2rem;
+      color: #667eea;
+    }
+
+    .profile-section,
+    .skills-section {
+      margin-bottom: 20px;
+    }
+
+    .user-info-card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    .user-avatar i {
+      font-size: 4rem;
+      color: #667eea;
+    }
+
+    .user-stats {
+      display: flex;
+      gap: 20px;
+      margin-top: 15px;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .stat-item i {
+      color: #667eea;
+    }
+
+    .add-skill-form {
+      background: #f8f9fa;
+      border-radius: 12px;
+      margin: 15px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .skill-select {
+      flex: 1;
+    }
+
+    .level-selector {
+      flex: 1;
+      padding: 10px;
+    }
+
+    .skill-slider {
+      width: 100%;
+      margin: 10px 0;
+    }
+
+    .level-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #666;
+      margin-top: 5px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .skill-item {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 15px;
+      border: 1px solid #e9ecef;
+    }
+
+    .skill-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .skill-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .skill-name i {
+      color: #667eea;
+    }
+
+    .skill-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .skill-level {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .level-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: white;
+    }
+
+    .level-1 { background: #6c757d; }
+    .level-2 { background: #17a2b8; }
+    .level-3 { background: #ffc107; color: #333; }
+    .level-4 { background: #fd7e14; }
+    .level-5 { background: #dc3545; }
+
+    .level-name {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .skill-progress {
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e9ecef;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.3s ease;
+    }
+
+    .no-skills {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    .no-skills i {
+      font-size: 3rem;
+      margin-bottom: 15px;
+      display: block;
+    }
+  `]
+})
+export class UserProfileComponent implements OnInit {
+  currentUser: User | null = null;
+  userSkills: UserSkill[] = [];
+  availableSkills: Skill[] = [];
+  showAddSkill = false;
+  newSkillId: number | null = null;
+  newSkillLevel = 1;
+
+  constructor(
+    private authService: AuthService,
+    private skillService: SkillService,
+    private snackBar: MatSnackBar
+  ) {}
+
+  ngOnInit(): void {
+    this.loadCurrentUser();
+    this.loadUserSkills();
+    this.loadAvailableSkills();
+  }
+
+  loadCurrentUser(): void {
+    this.currentUser = this.authService.getCurrentUser();
+  }
+
+  loadUserSkills(): void {
+    this.skillService.getMySkills().subscribe({
+      next: (userSkills) => {
+        this.userSkills = userSkills || [];
+        console.log('User skills loaded:', this.userSkills);
+      },
+      error: (error: any) => {
+        console.error('Error loading user skills:', error);
+        this.snackBar.open('Error loading your skills', 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  loadAvailableSkills(): void {
+    this.skillService.getSkills().subscribe({
+      next: (skills) => {
+        this.availableSkills = skills || [];
+        console.log('Available skills loaded:', this.availableSkills);
+      },
+      error: (error) => {
+        console.error('Error loading available skills:', error);
+        this.snackBar.open('Error loading available skills', 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  addUserSkill(): void {
+    if (!this.newSkillId) return;
+
+    // Use updateMySkill to add a new skill (backend creates if not exists)
+    this.skillService.updateMySkill(this.newSkillId, this.newSkillLevel, this.newSkillLevel).subscribe({
+      next: () => {
+        this.snackBar.open('Skill added successfully', 'Close', { duration: 3000 });
+        this.loadUserSkills();
+        this.cancelAddSkill();
+      },
+      error: (error: any) => {
+        console.error('Error adding skill:', error);
+        this.snackBar.open('Error adding skill', 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  editUserSkill(userSkill: UserSkill): void {
+    // TODO: Implement edit functionality
+    this.snackBar.open('Edit functionality coming soon', 'Close', { duration: 3000 });
+  }
+
+  deleteUserSkill(userSkill: UserSkill): void {
+    if (!userSkill.skill?.ID) return;
+
+    if (confirm(`Remove ${userSkill.skill?.name} from your skills?`)) {
+      this.skillService.deleteMySkill(userSkill.skill.ID).subscribe({
+        next: () => {
+          this.snackBar.open('Skill removed successfully', 'Close', { duration: 3000 });
+          this.loadUserSkills();
+        },
+        error: (error: any) => {
+          console.error('Error removing skill:', error);
+          this.snackBar.open('Error removing skill', 'Close', { duration: 5000 });
+        }
+      });
+    }
+  }
+
+  cancelAddSkill(): void {
+    this.showAddSkill = false;
+    this.newSkillId = null;
+    this.newSkillLevel = 1;
+  }
+
+  getAverageLevel(): number {
+    if (this.userSkills.length === 0) return 0;
+    const total = this.userSkills.reduce((sum, skill) => sum + (skill.level || 0), 0);
+    return Math.round((total / this.userSkills.length) * 10) / 10;
+  }
+
+  getLevelName(level: number): string {
+    const levelNames: { [key: number]: string } = {
+      1: 'Beginner',
+      2: 'Novice',
+      3: 'Intermediate',
+      4: 'Advanced',
+      5: 'Expert'
+    };
+    return levelNames[level] || 'Unknown';
+  }
+
+  getSkillIcon(skillName?: string): string {
+    if (!skillName) return 'fas fa-code';
+    
+    const iconMap: { [key: string]: string } = {
+      'javascript': 'fab fa-js-square',
+      'typescript': 'fas fa-code',
+      'python': 'fab fa-python',
+      'java': 'fab fa-java',
+      'react': 'fab fa-react',
+      'angular': 'fab fa-angular',
+      'vue': 'fab fa-vuejs',
+      'node': 'fab fa-node-js',
+      'docker': 'fab fa-docker',
+      'kubernetes': 'fas fa-dharmachakra',
+      'aws': 'fab fa-aws',
+      'git': 'fab fa-git-alt',
+      'html': 'fab fa-html5',
+      'css': 'fab fa-css3-alt',
+      'database': 'fas fa-database',
+      'sql': 'fas fa-database'
+    };
+
+    const lowercaseName = skillName.toLowerCase();
+    for (const [key, icon] of Object.entries(iconMap)) {
+      if (lowercaseName.includes(key)) {
+        return icon;
+      }
+    }
+    
+    return 'fas fa-code';
+  }
+}

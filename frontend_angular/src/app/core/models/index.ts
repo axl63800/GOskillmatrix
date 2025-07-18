@@ -1,12 +1,13 @@
 export interface User {
-  id: number;
+  ID: number;
   email: string;
   name: string;
   role: 'ADMIN' | 'SKILL_MANAGER' | 'TEAM_MANAGER' | 'USER';
   teamId?: number;
   jobId?: number;
-  createdAt: string;
-  updatedAt: string;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
 }
 
 export interface LoginRequest {
@@ -29,6 +30,29 @@ export interface Team {
   UpdatedAt: string;
   DeletedAt?: string | null;
   members?: User[];
+  requiredSkills?: TeamSkill[];
+}
+
+export interface TeamSkill {
+  ID: number;
+  teamId: number;
+  skillId: number;
+  skill?: Skill;
+  requiredLevel: number;
+  requiredCount: number;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
+}
+
+export interface TeamSkillGap {
+  skillName: string;
+  required: number;        // niveau minimum requis
+  current: number;         // niveau moyen actuel
+  requiredCount: number;   // nombre de personnes nécessaires
+  currentCount: number;    // nombre de personnes qui ont le niveau
+  gap: number;            // différence (requiredCount - currentCount)
+  percentage: number;     // pourcentage de couverture
 }
 
 export interface Skill {

@@ -306,9 +306,9 @@ export class SkillsComponent implements OnInit {
 
   loadSkills(): void {
     this.skillService.getSkills().subscribe({
-      next: (response) => {
-        // Handle both direct array response and wrapped response
-        this.skills = response.data || response || [];
+      next: (skills) => {
+        this.skills = skills || [];
+        console.log('Skills loaded:', this.skills);
       },
       error: (error) => {
         console.error('Error loading skills:', error);

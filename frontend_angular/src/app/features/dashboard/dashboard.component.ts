@@ -470,10 +470,8 @@ export class DashboardComponent implements OnInit {
 
     // Load skills count
     this.skillService.getSkills().subscribe({
-      next: (response: any) => {
-        console.log('Skills response:', response);
-        // Handle both ApiResponse<T> format and direct array
-        const skills = Array.isArray(response) ? response : (response?.data || []);
+      next: (skills: Skill[]) => {
+        console.log('Skills response:', skills);
         this.skillCount = skills.length;
         this.updateCalculatedValues();
         this.cdr.markForCheck();
@@ -487,7 +485,7 @@ export class DashboardComponent implements OnInit {
     });
 
     // Load skill gaps
-    this.skillService.getSkillGaps().subscribe({
+    this.skillService.getMySkillGaps().subscribe({
       next: (response: any) => {
         console.log('Skill gaps response:', response);
         // Handle both ApiResponse<T> format and direct array
@@ -497,7 +495,7 @@ export class DashboardComponent implements OnInit {
         this.updateCalculatedValues();
         this.cdr.markForCheck();
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Error loading skill gaps:', error);
         this.skillGapCount = 0;
         this.prepareChartData([]);

@@ -8,7 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TeamService } from '../../core/services/team.service';
 import { SkillService } from '../../core/services/skill.service';
-import { Team, TeamSkill } from '../../core/models';
+import { Team, TeamSkill, TeamSkillGap } from '../../core/models';
 
 @Component({
   selector: 'app-team-detail',
@@ -82,16 +82,39 @@ import { Team, TeamSkill } from '../../core/models';
             <mat-card-title>Required Skills</mat-card-title>
           </mat-card-header>
           <mat-card-content>
-            <div *ngIf="teamSkills && teamSkills.length > 0; else noSkills">
-              <table mat-table [dataSource]="teamSkills" class="skills-table">
+            <div *ngIf="teamSkillGaps && teamSkillGaps.length > 0; else noSkills">
+              <table mat-table [dataSource]="teamSkillGaps" class="skills-table">
                 <ng-container matColumnDef="skillName">
                   <th mat-header-cell *matHeaderCellDef>Skill</th>
-                  <td mat-cell *matCellDef="let teamSkill">{{ teamSkill.skill?.name }}</td>
+                  <td mat-cell *matCellDef="let skillGap">{{ skillGap.skillName }}</td>
                 </ng-container>
 
                 <ng-container matColumnDef="requiredLevel">
                   <th mat-header-cell *matHeaderCellDef>Required Level</th>
-                  <td mat-cell *matCellDef="let teamSkill">{{ teamSkill.required_level }}</td>
+                  <td mat-cell *matCellDef="let skillGap">
+                    <span class="level-badge level-{{ skillGap.required }}">
+                      Level {{ skillGap.required }}
+                    </span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="requiredCount">
+                  <th mat-header-cell *matHeaderCellDef>Required Count</th>
+                  <td mat-cell *matCellDef="let skillGap">{{ skillGap.requiredCount }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="currentCount">
+                  <th mat-header-cell *matHeaderCellDef>Current Count</th>
+                  <td mat-cell *matCellDef="let skillGap">{{ skillGap.currentCount }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let skillGap">
+                    <span class="status-badge" [class]="getStatusClass(skillGap)">
+                      {{ getStatusText(skillGap) }}
+                    </span>
+                  </td>
                 </ng-container>
 
                 <tr mat-header-row *matHeaderRowDef="skillColumns"></tr>
@@ -158,13 +181,45 @@ import { Team, TeamSkill } from '../../core/models';
       padding: 50px;
       color: #666;
     }
+
+    .level-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: white;
+    }
+
+    .level-1 { background: #6c757d; }
+    .level-2 { background: #17a2b8; }
+    .level-3 { background: #ffc107; color: #333; }
+    .level-4 { background: #fd7e14; }
+    .level-5 { background: #dc3545; }
+
+    .status-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .status-sufficient {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-insufficient {
+      background: #f8d7da;
+      color: #721c24;
+    }
   `]
 })
 export class TeamDetailComponent implements OnInit {
   team: Team | null = null;
   teamSkills: TeamSkill[] = [];
+  teamSkillGaps: TeamSkillGap[] = [];
   memberColumns: string[] = ['name', 'email'];
-  skillColumns: string[] = ['skillName', 'requiredLevel'];
+  skillColumns: string[] = ['skillName', 'requiredLevel', 'requiredCount', 'currentCount', 'status'];
 
   constructor(
     private route: ActivatedRoute,
@@ -188,7 +243,7 @@ export class TeamDetailComponent implements OnInit {
         console.log('Team details loaded successfully:', response);
         this.team = response.data;
         console.log('Team assigned:', this.team);
-        this.loadTeamSkills(teamId);
+        this.loadTeamSkillGaps(teamId);
       },
       error: (error) => {
         console.error('Error loading team:', error);
@@ -198,19 +253,35 @@ export class TeamDetailComponent implements OnInit {
     });
   }
 
-  loadTeamSkills(teamId: number): void {
-    console.log('Loading team skills for ID:', teamId);
-    this.skillService.getTeamSkills(teamId).subscribe({
-      next: (response) => {
-        console.log('Team skills loaded successfully:', response);
-        this.teamSkills = response.data || [];
-        console.log('Team skills assigned:', this.teamSkills);
+  loadTeamSkillGaps(teamId: number): void {
+    console.log('Loading team skill gaps for ID:', teamId);
+    this.teamService.getTeamSkillGaps(teamId).subscribe({
+      next: (skillGaps) => {
+        console.log('Team skill gaps loaded successfully:', skillGaps);
+        this.teamSkillGaps = skillGaps || [];
+        console.log('Team skill gaps assigned:', this.teamSkillGaps);
       },
       error: (error) => {
-        console.error('Error loading team skills:', error);
-        this.teamSkills = []; // Initialize as empty array on error
+        console.error('Error loading team skill gaps:', error);
+        this.teamSkillGaps = []; // Initialize as empty array on error
       }
     });
+  }
+
+  getStatusClass(skillGap: TeamSkillGap): string {
+    if (skillGap.gap === 0) {
+      return 'status-sufficient';
+    } else {
+      return 'status-insufficient';
+    }
+  }
+
+  getStatusText(skillGap: TeamSkillGap): string {
+    if (skillGap.gap === 0) {
+      return 'Fully Staffed';
+    } else {
+      return `${skillGap.gap} Needed`;
+    }
   }
 
   goBack(): void {

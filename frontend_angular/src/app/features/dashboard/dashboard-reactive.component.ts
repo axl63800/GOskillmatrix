@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterModule } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
@@ -28,6 +29,7 @@ import { SkillGap } from '../../core/models';
     MatCardModule,
     MatIconModule,
     MatButtonModule,
+    MatProgressSpinnerModule,
     RouterModule,
     BaseChartDirective
   ],
@@ -210,26 +212,26 @@ export class DashboardReactiveComponent implements OnInit, OnDestroy {
     combineLatest([
       this.teamService.getTeams(),
       this.skillService.getSkills(),
-      this.skillService.getSkillGaps()
+      this.skillService.getMySkillGaps()
     ]).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
-      next: ([teamsResponse, skillsResponse, gapsResponse]) => {
+      next: ([teamsResponse, skills, skillGaps]) => {
         // Calculate total members
-        const totalMembers = teamsResponse.data.reduce((total, team) => 
+        const totalMembers = teamsResponse.data.reduce((total: number, team: any) => 
           total + (team.members ? team.members.length : 0), 0);
 
         // Update state with all data at once
         this.dashboardState.updateStats({
           teamCount: teamsResponse.data.length,
-          skillCount: skillsResponse.data.length,
-          skillGapCount: gapsResponse.data.length,
+          skillCount: skills ? skills.length : 0,
+          skillGapCount: skillGaps ? skillGaps.length : 0,
           totalMembers,
           isLoading: false
         });
 
         // Prepare chart data
-        this.prepareChartData(gapsResponse.data);
+        this.prepareChartData(skillGaps || []);
       },
       error: (error) => {
         console.error('Error loading dashboard data:', error);

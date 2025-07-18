@@ -8,7 +8,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router, RouterModule } from '@angular/router';
 import { TeamService } from '../../core/services/team.service';
-import { Team } from '../../core/models';
+import { Team, TeamSkillGap } from '../../core/models';
 import { TeamDialogComponent } from './team-dialog.component';
 
 @Component({
@@ -59,6 +59,10 @@ import { TeamDialogComponent } from './team-dialog.component';
                 <span>{{ team.members?.length || 0 }} members</span>
               </div>
               <div class="stat-item">
+                <i class="fas fa-brain"></i>
+                <span>{{ getTeamSkillGaps(team.ID).length || 0 }} skills</span>
+              </div>
+              <div class="stat-item">
                 <i class="fas fa-calendar-alt"></i>
                 <span>{{ getFormattedDate(team.CreatedAt) }}</span>
               </div>
@@ -75,6 +79,34 @@ import { TeamDialogComponent } from './team-dialog.component';
                 </div>
                 <div class="more-members" *ngIf="team.members.length > 3">
                   +{{ team.members.length - 3 }}
+                </div>
+              </div>
+            </div>
+            
+            <div class="skills-preview" *ngIf="getTeamSkillGaps(team.ID).length > 0">
+              <h4 class="skills-title">
+                <i class="fas fa-cogs"></i>
+                Required Skills
+              </h4>
+              <div class="skills-list">
+                <div 
+                  class="skill-item" 
+                  *ngFor="let skillGap of getTeamSkillGaps(team.ID).slice(0, 3)"
+                  [title]="getSkillGapTooltip(skillGap)">
+                  <div class="skill-info">
+                    <span class="skill-name">{{ skillGap.skillName || 'Unknown Skill' }}</span>
+                    <div class="skill-requirements">
+                      <span class="level-badge level-{{ skillGap.required }}">
+                        Level {{ skillGap.required }}
+                      </span>
+                      <span class="count-badge" [class]="getResourcesBadgeClass(skillGap)">
+                        {{ skillGap.currentCount }}/{{ skillGap.requiredCount }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div class="more-skills" *ngIf="getTeamSkillGaps(team.ID).length > 3">
+                  +{{ getTeamSkillGaps(team.ID).length - 3 }} more skills
                 </div>
               </div>
             </div>
@@ -320,10 +352,102 @@ import { TeamDialogComponent } from './team-dialog.component';
       color: #999;
       margin-bottom: 30px;
     }
+
+    .skills-preview {
+      margin-top: 15px;
+      border-top: 1px solid #eee;
+      padding-top: 15px;
+    }
+
+    .skills-title {
+      margin: 0 0 10px;
+      font-size: 0.9rem;
+      color: #666;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .skills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skill-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border-left: 3px solid #667eea;
+    }
+
+    .skill-info {
+      flex: 1;
+    }
+
+    .skill-name {
+      font-weight: 500;
+      color: #333;
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .skill-requirements {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .level-badge {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: white;
+    }
+
+    .level-1 { background: #6c757d; }
+    .level-2 { background: #17a2b8; }
+    .level-3 { background: #ffc107; color: #333; }
+    .level-4 { background: #fd7e14; }
+    .level-5 { background: #dc3545; }
+
+    .count-badge {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: #e9ecef;
+      color: #495057;
+    }
+
+    .count-badge.sufficient {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .count-badge.insufficient {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .more-skills {
+      text-align: center;
+      color: #666;
+      font-size: 0.8rem;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px dashed #dee2e6;
+    }
   `]
 })
 export class TeamsComponent implements OnInit {
   teams: Team[] = [];
+  teamSkillGaps: Map<number, TeamSkillGap[]> = new Map();
   displayedColumns: string[] = ['name', 'description', 'memberCount', 'actions'];
 
   constructor(
@@ -344,6 +468,10 @@ export class TeamsComponent implements OnInit {
         console.log('Teams loaded successfully:', response);
         this.teams = response.data;
         console.log('Teams array:', this.teams);
+        // Load skill gaps for each team
+        this.teams.forEach(team => {
+          this.loadTeamSkillGaps(team.ID);
+        });
       },
       error: (error) => {
         console.error('Error loading teams:', error);
@@ -357,6 +485,22 @@ export class TeamsComponent implements OnInit {
         }
       }
     });
+  }
+
+  loadTeamSkillGaps(teamId: number): void {
+    this.teamService.getTeamSkillGaps(teamId).subscribe({
+      next: (skillGaps) => {
+        console.log(`Skill gaps loaded for team ${teamId}:`, skillGaps);
+        this.teamSkillGaps.set(teamId, skillGaps);
+      },
+      error: (error) => {
+        console.error(`Error loading skill gaps for team ${teamId}:`, error);
+      }
+    });
+  }
+
+  getTeamSkillGaps(teamId: number): TeamSkillGap[] {
+    return this.teamSkillGaps.get(teamId) || [];
   }
 
   openTeamDialog(team?: Team): void {
@@ -460,5 +604,52 @@ export class TeamsComponent implements OnInit {
       day: 'numeric',
       year: 'numeric'
     });
+  }
+
+  getSkillTooltip(teamSkill: any): string {
+    const skillName = teamSkill.skill?.name || 'Unknown Skill';
+    const level = teamSkill.requiredLevel || 1;
+    const count = teamSkill.requiredCount || 1;
+    
+    const levelNames: { [key: number]: string } = {
+      1: 'Beginner',
+      2: 'Novice', 
+      3: 'Intermediate',
+      4: 'Advanced',
+      5: 'Expert'
+    };
+    
+    const levelName = levelNames[level] || 'Unknown';
+    
+    return `${skillName}: ${levelName} level (${count} person${count > 1 ? 's' : ''} needed)`;
+  }
+
+  getSkillGapTooltip(skillGap: TeamSkillGap): string {
+    const skillName = skillGap.skillName || 'Unknown Skill';
+    const level = skillGap.required || 1;
+    const currentCount = skillGap.currentCount || 0;
+    const requiredCount = skillGap.requiredCount || 1;
+    const gap = skillGap.gap || 0;
+    
+    const levelNames: { [key: number]: string } = {
+      1: 'Beginner',
+      2: 'Novice', 
+      3: 'Intermediate',
+      4: 'Advanced',
+      5: 'Expert'
+    };
+    
+    const levelName = levelNames[level] || 'Unknown';
+    const status = gap === 0 ? 'Fully staffed' : `${gap} resource${gap > 1 ? 's' : ''} needed`;
+    
+    return `${skillName}: ${levelName} level\nCurrent: ${currentCount}, Required: ${requiredCount}\n${status}`;
+  }
+
+  getResourcesBadgeClass(skillGap: TeamSkillGap): string {
+    if (skillGap.gap === 0) {
+      return 'sufficient';
+    } else {
+      return 'insufficient';
+    }
   }
 }

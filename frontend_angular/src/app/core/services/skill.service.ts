@@ -12,42 +12,45 @@ export class SkillService {
   constructor(private http: HttpClient) {}
 
   // Skills CRUD
-  getSkills(): Observable<ApiResponse<Skill[]>> {
-    return this.http.get<ApiResponse<Skill[]>>(`${this.API_URL}/skills`);
+  getSkills(): Observable<Skill[]> {
+    return this.http.get<Skill[]>(`${this.API_URL}/skills`);
   }
 
-  getSkill(id: number): Observable<ApiResponse<Skill>> {
-    return this.http.get<ApiResponse<Skill>>(`${this.API_URL}/skills/${id}`);
+  getSkill(id: number): Observable<Skill> {
+    return this.http.get<Skill>(`${this.API_URL}/skills/${id}`);
   }
 
-  createSkill(skill: Partial<Skill>): Observable<ApiResponse<Skill>> {
-    return this.http.post<ApiResponse<Skill>>(`${this.API_URL}/skills`, skill);
+  createSkill(skill: Partial<Skill>): Observable<Skill> {
+    return this.http.post<Skill>(`${this.API_URL}/skills`, skill);
   }
 
-  updateSkill(id: number, skill: Partial<Skill>): Observable<ApiResponse<Skill>> {
-    return this.http.put<ApiResponse<Skill>>(`${this.API_URL}/skills/${id}`, skill);
+  updateSkill(id: number, skill: Partial<Skill>): Observable<Skill> {
+    return this.http.put<Skill>(`${this.API_URL}/skills/${id}`, skill);
   }
 
-  deleteSkill(id: number): Observable<ApiResponse<void>> {
-    return this.http.delete<ApiResponse<void>>(`${this.API_URL}/skills/${id}`);
+  deleteSkill(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/skills/${id}`);
   }
 
-  // User Skills
-  getUserSkills(userId?: number): Observable<ApiResponse<UserSkill[]>> {
-    const url = userId ? `${this.API_URL}/user-skills?user_id=${userId}` : `${this.API_URL}/user-skills`;
-    return this.http.get<ApiResponse<UserSkill[]>>(url);
+  // User Skills - My Skills (for current user)
+  getMySkills(): Observable<UserSkill[]> {
+    return this.http.get<UserSkill[]>(`${this.API_URL}/user-skills/me`);
   }
 
-  createUserSkill(userSkill: Partial<UserSkill>): Observable<ApiResponse<UserSkill>> {
-    return this.http.post<ApiResponse<UserSkill>>(`${this.API_URL}/user-skills`, userSkill);
+  updateMySkill(skillId: number, level: number, interest: number): Observable<UserSkill> {
+    return this.http.put<UserSkill>(`${this.API_URL}/user-skills/me/${skillId}`, {
+      level,
+      interest
+    });
   }
 
-  updateUserSkill(id: number, userSkill: Partial<UserSkill>): Observable<ApiResponse<UserSkill>> {
-    return this.http.put<ApiResponse<UserSkill>>(`${this.API_URL}/user-skills/${id}`, userSkill);
+  deleteMySkill(skillId: number): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/user-skills/me/${skillId}`);
   }
 
-  deleteUserSkill(id: number): Observable<ApiResponse<void>> {
-    return this.http.delete<ApiResponse<void>>(`${this.API_URL}/user-skills/${id}`);
+  // Generic user skills management (for admins)
+  deleteUserSkill(userSkillId: number): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/user-skills/${userSkillId}`);
   }
 
   // Team Skills
@@ -69,7 +72,7 @@ export class SkillService {
   }
 
   // Skill Gap Analysis
-  getSkillGaps(): Observable<ApiResponse<SkillGap[]>> {
-    return this.http.get<ApiResponse<SkillGap[]>>(`${this.API_URL}/user-skills/gaps`);
+  getMySkillGaps(): Observable<SkillGap[]> {
+    return this.http.get<SkillGap[]>(`${this.API_URL}/user-skills/gaps`);
   }
 }

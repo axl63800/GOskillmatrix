@@ -3,6 +3,20 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Team, User, ApiResponse } from '../models';
 
+export interface TeamSkillInput {
+  skillId: number;
+  requiredLevel: number;
+  requiredCount: number;
+}
+
+export interface TeamCreateUpdateInput {
+  name: string;
+  managerId: number;
+  description?: string;
+  skills: TeamSkillInput[];
+  memberIds: number[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -19,11 +33,11 @@ export class TeamService {
     return this.http.get<ApiResponse<Team>>(`${this.API_URL}/teams/${id}`);
   }
 
-  createTeam(team: Partial<Team>): Observable<ApiResponse<Team>> {
+  createTeam(team: TeamCreateUpdateInput): Observable<ApiResponse<Team>> {
     return this.http.post<ApiResponse<Team>>(`${this.API_URL}/teams`, team);
   }
 
-  updateTeam(id: number, team: Partial<Team>): Observable<ApiResponse<Team>> {
+  updateTeam(id: number, team: TeamCreateUpdateInput): Observable<ApiResponse<Team>> {
     return this.http.put<ApiResponse<Team>>(`${this.API_URL}/teams/${id}`, team);
   }
 
@@ -47,6 +61,11 @@ export class TeamService {
   // Team skills
   getTeamSkills(teamId: number): Observable<ApiResponse<any[]>> {
     return this.http.get<ApiResponse<any[]>>(`${this.API_URL}/teams/${teamId}/skills`);
+  }
+
+  // Team skill gaps analysis
+  getTeamSkillGaps(teamId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_URL}/teams/${teamId}/skill-gaps`);
   }
 
   // Assign members to team
