@@ -142,16 +142,62 @@ import { User, Skill, UserSkill } from '../../core/models';
                     </div>
                   </div>
                   
-                  <div class="skill-level">
-                    <span class="level-badge level-{{ userSkill.level }}">
-                      Level {{ userSkill.level }}
-                    </span>
-                    <span class="level-name">{{ getLevelName(userSkill.level) }}</span>
+                  <!-- Edit Mode -->
+                  <div *ngIf="editingSkill === userSkill" class="edit-mode">
+                    <div class="edit-form">
+                      <mat-form-field appearance="outline">
+                        <mat-label>Skill Level</mat-label>
+                        <mat-select [(value)]="editLevel">
+                          <mat-option [value]="1">1 - Beginner</mat-option>
+                          <mat-option [value]="2">2 - Novice</mat-option>
+                          <mat-option [value]="3">3 - Intermediate</mat-option>
+                          <mat-option [value]="4">4 - Advanced</mat-option>
+                          <mat-option [value]="5">5 - Expert</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                      
+                      <mat-form-field appearance="outline">
+                        <mat-label>Interest Level</mat-label>
+                        <mat-select [(value)]="editInterest">
+                          <mat-option [value]="1">1 - Low</mat-option>
+                          <mat-option [value]="2">2 - Limited</mat-option>
+                          <mat-option [value]="3">3 - Moderate</mat-option>
+                          <mat-option [value]="4">4 - High</mat-option>
+                          <mat-option [value]="5">5 - Very High</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                      
+                      <div class="edit-actions">
+                        <button mat-button color="primary" (click)="saveEditedSkill()">
+                          <i class="fas fa-save"></i> Save
+                        </button>
+                        <button mat-button (click)="cancelEdit()">
+                          <i class="fas fa-times"></i> Cancel
+                        </button>
+                      </div>
+                    </div>
                   </div>
                   
-                  <div class="skill-progress">
-                    <div class="progress-bar">
-                      <div class="progress-fill" [style.width.%]="(userSkill.level / 5) * 100"></div>
+                  <!-- View Mode -->
+                  <div *ngIf="editingSkill !== userSkill">
+                    <div class="skill-level">
+                      <span class="level-badge level-{{ userSkill.level }}">
+                        Level {{ userSkill.level }}
+                      </span>
+                      <span class="level-name">{{ getLevelName(userSkill.level) }}</span>
+                    </div>
+                    
+                    <div class="skill-interest">
+                      <span class="interest-badge interest-{{ userSkill.interest }}">
+                        Interest {{ userSkill.interest }}
+                      </span>
+                      <span class="interest-name">{{ getInterestName(userSkill.interest) }}</span>
+                    </div>
+                    
+                    <div class="skill-progress">
+                      <div class="progress-bar">
+                        <div class="progress-fill" [style.width.%]="(userSkill.level / 5) * 100"></div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -322,7 +368,22 @@ import { User, Skill, UserSkill } from '../../core/models';
       margin-bottom: 10px;
     }
 
+    .skill-interest {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
     .level-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: white;
+    }
+
+    .interest-badge {
       padding: 4px 8px;
       border-radius: 12px;
       font-size: 0.75rem;
@@ -336,9 +397,35 @@ import { User, Skill, UserSkill } from '../../core/models';
     .level-4 { background: #fd7e14; }
     .level-5 { background: #dc3545; }
 
-    .level-name {
+    .interest-1 { background: #6c757d; }
+    .interest-2 { background: #17a2b8; }
+    .interest-3 { background: #ffc107; color: #333; }
+    .interest-4 { background: #28a745; }
+    .interest-5 { background: #007bff; }
+
+    .level-name, .interest-name {
       font-size: 0.9rem;
       color: #666;
+    }
+
+    .edit-mode {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #dee2e6;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
     }
 
     .skill-progress {
@@ -379,6 +466,11 @@ export class UserProfileComponent implements OnInit {
   showAddSkill = false;
   newSkillId: number | null = null;
   newSkillLevel = 1;
+  
+  // Edit mode properties
+  editingSkill: UserSkill | null = null;
+  editLevel = 1;
+  editInterest = 1;
 
   constructor(
     private authService: AuthService,
@@ -440,8 +532,31 @@ export class UserProfileComponent implements OnInit {
   }
 
   editUserSkill(userSkill: UserSkill): void {
-    // TODO: Implement edit functionality
-    this.snackBar.open('Edit functionality coming soon', 'Close', { duration: 3000 });
+    this.editingSkill = userSkill;
+    this.editLevel = userSkill.level;
+    this.editInterest = userSkill.interest;
+  }
+
+  saveEditedSkill(): void {
+    if (!this.editingSkill?.skill?.ID) return;
+
+    this.skillService.updateMySkill(this.editingSkill.skill.ID, this.editLevel, this.editInterest).subscribe({
+      next: () => {
+        this.snackBar.open('Skill updated successfully', 'Close', { duration: 3000 });
+        this.loadUserSkills();
+        this.cancelEdit();
+      },
+      error: (error: any) => {
+        console.error('Error updating skill:', error);
+        this.snackBar.open('Error updating skill', 'Close', { duration: 5000 });
+      }
+    });
+  }
+
+  cancelEdit(): void {
+    this.editingSkill = null;
+    this.editLevel = 1;
+    this.editInterest = 1;
   }
 
   deleteUserSkill(userSkill: UserSkill): void {
@@ -482,6 +597,17 @@ export class UserProfileComponent implements OnInit {
       5: 'Expert'
     };
     return levelNames[level] || 'Unknown';
+  }
+
+  getInterestName(interest: number): string {
+    const interestNames: { [key: number]: string } = {
+      1: 'Low',
+      2: 'Limited',
+      3: 'Moderate',
+      4: 'High',
+      5: 'Very High'
+    };
+    return interestNames[interest] || 'Unknown';
   }
 
   getSkillIcon(skillName?: string): string {

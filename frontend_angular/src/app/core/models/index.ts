@@ -65,12 +65,14 @@ export interface Skill {
 }
 
 export interface UserSkill {
-  id: number;
-  user_id: number;
-  skill_id: number;
+  ID: number;
+  userId: number;
+  skillId: number;
   level: number;
-  created_at: string;
-  updated_at: string;
+  interest: number;
+  CreatedAt: string;
+  UpdatedAt: string;
+  DeletedAt?: string | null;
   user?: User;
   skill?: Skill;
 }
