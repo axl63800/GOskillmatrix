@@ -23,15 +23,15 @@ import { forkJoin } from 'rxjs';
     BaseChartDirective
   ],
   template: `
-    <div class="skill-gap-container">
-      <div class="header">
+    <div class="page-container">
+      <div class="page-header">
         <div class="header-content">
           <div class="title-section">
             <i class="fas fa-chart-line header-icon"></i>
-            <h1>Skill Gap Analysis</h1>
-            <div class="gap-count-badge">{{ totalGaps }} gaps found</div>
+            <h1 class="page-title">Skill Gap Analysis</h1>
+            <div class="count-badge gaps-badge">{{ totalGaps }} gaps found</div>
           </div>
-          <button mat-raised-button color="primary" (click)="refreshData()" class="refresh-button">
+          <button mat-raised-button color="primary" (click)="refreshData()" class="action-button">
             <i class="fas fa-sync-alt"></i>
             Refresh
           </button>
@@ -39,8 +39,8 @@ import { forkJoin } from 'rxjs';
       </div>
 
       <!-- Summary Cards -->
-      <div class="summary-section">
-        <mat-card class="summary-card">
+      <div class="responsive-grid grid-3-cols">
+        <mat-card class="summary-card danger modern-card">
           <mat-card-content>
             <div class="summary-content">
               <i class="fas fa-exclamation-triangle summary-icon"></i>
@@ -52,7 +52,7 @@ import { forkJoin } from 'rxjs';
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="summary-card">
+        <mat-card class="summary-card info modern-card">
           <mat-card-content>
             <div class="summary-content">
               <i class="fas fa-brain summary-icon"></i>
@@ -64,7 +64,7 @@ import { forkJoin } from 'rxjs';
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="summary-card">
+        <mat-card class="summary-card primary modern-card">
           <mat-card-content>
             <div class="summary-content">
               <i class="fas fa-users summary-icon"></i>
@@ -79,10 +79,10 @@ import { forkJoin } from 'rxjs';
 
       <!-- Chart Section -->
       <div class="chart-section">
-        <mat-card>
-          <mat-card-header>
-            <mat-card-title>Skill Gap Overview by Team</mat-card-title>
-          </mat-card-header>
+        <mat-card class="modern-card">
+          <div class="card-header-gradient">
+            <h3 class="card-title">Skill Gap Overview by Team</h3>
+          </div>
           <mat-card-content>
             <div class="chart-container" *ngIf="chartData">
               <canvas 
@@ -101,10 +101,10 @@ import { forkJoin } from 'rxjs';
 
       <!-- Table Section -->
       <div class="table-section">
-        <mat-card>
-          <mat-card-header>
-            <mat-card-title>Detailed Skill Gap Analysis</mat-card-title>
-          </mat-card-header>
+        <mat-card class="modern-card">
+          <div class="card-header-gradient">
+            <h3 class="card-title">Detailed Skill Gap Analysis</h3>
+          </div>
           <mat-card-content>
             <div class="table-container">
               <table mat-table [dataSource]="safeSkillGaps" class="skill-gaps-table">
@@ -159,170 +159,7 @@ import { forkJoin } from 'rxjs';
     </div>
   `,
   styles: [`
-    .skill-gap-container {
-      padding: 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-    }
-
-    .header {
-      margin-bottom: 30px;
-    }
-
-    .header-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      padding: 20px;
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .title-section {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .header-icon {
-      font-size: 2.5rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      color: #667eea;
-    }
-
-    .header h1 {
-      margin: 0;
-      color: #333;
-      font-size: 2rem;
-    }
-
-    .gap-count-badge {
-      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .refresh-button {
-      border-radius: 12px;
-      padding: 12px 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      font-weight: 500;
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-      transition: all 0.3s ease;
-    }
-
-    .refresh-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-    }
-
-    .refresh-button i {
-      margin-right: 8px;
-    }
-
-    .summary-section {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      margin-bottom: 30px;
-    }
-
-    .summary-card {
-      height: 140px;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      border-radius: 16px;
-      overflow: hidden;
-      position: relative;
-      border: none;
-    }
-
-    .summary-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-    }
-
-    .summary-card:nth-child(1) {
-      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
-      color: white;
-    }
-
-    .summary-card:nth-child(2) {
-      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-      color: white;
-    }
-
-    .summary-card:nth-child(3) {
-      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-      color: white;
-    }
-
-    .summary-content {
-      display: flex;
-      align-items: center;
-      height: 100%;
-      padding: 20px;
-    }
-
-    .summary-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-      margin-right: 20px;
-      opacity: 0.9;
-    }
-
-    .summary-info h2 {
-      margin: 0;
-      font-size: 2.5rem;
-      font-weight: 300;
-      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
-    }
-
-    .summary-info p {
-      margin: 0;
-      font-size: 1.1rem;
-      opacity: 0.9;
-    }
-
-    .chart-section,
-    .table-section {
-      margin-bottom: 30px;
-    }
-
-    .chart-section mat-card,
-    .table-section mat-card {
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-      backdrop-filter: blur(10px);
-      background: rgba(255, 255, 255, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .chart-section mat-card-header,
-    .table-section mat-card-header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      margin: -16px -16px 20px -16px;
-      padding: 20px;
-      border-radius: 16px 16px 0 0;
-    }
-
-    .chart-section mat-card-title,
-    .table-section mat-card-title {
-      color: white;
-      font-size: 1.5rem;
-      font-weight: 500;
-      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
-    }
-
+    /* Styles spécifiques Skill Gap - ultra optimisés */
     .chart-container {
       height: 400px;
       width: 100%;
@@ -377,70 +214,7 @@ import { forkJoin } from 'rxjs';
       font-weight: bold;
     }
 
-    .status-badge {
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .status-badge.critical {
-      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
-      color: white;
-    }
-
-    .status-badge.moderate {
-      background: linear-gradient(135deg, #feca57 0%, #ff9ff3 100%);
-      color: white;
-    }
-
-    .status-badge.minor {
-      background: linear-gradient(135deg, #48dbfb 0%, #0abde3 100%);
-      color: white;
-    }
-
-    .status-badge.good {
-      background: linear-gradient(135deg, #1dd1a1 0%, #10ac84 100%);
-      color: white;
-    }
-
-    .no-data {
-      text-align: center;
-      padding: 80px 20px;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 16px;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .no-data-icon {
-      font-size: 80px;
-      margin-bottom: 20px;
-      color: #667eea;
-    }
-
-    .no-data p {
-      font-size: 1.3rem;
-      color: #495057;
-      margin: 0;
-    }
-
     @media (max-width: 768px) {
-      .skill-gap-container {
-        padding: 10px;
-      }
-      
-      .header h1 {
-        font-size: 2rem;
-      }
-      
-      .summary-section {
-        grid-template-columns: 1fr;
-      }
-      
       .chart-container {
         height: 300px;
       }

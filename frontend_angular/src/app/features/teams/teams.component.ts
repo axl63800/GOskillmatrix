@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -19,22 +18,21 @@ import { TeamDialogComponent } from './team-dialog.component';
     CommonModule,
     MatCardModule,
     MatButtonModule,
-    MatIconModule,
     MatTableModule,
     MatDialogModule,
     MatSnackBarModule,
     RouterModule
   ],
   template: `
-    <div class="teams-container">
-      <div class="header">
+    <div class="page-container">
+      <div class="page-header">
         <div class="header-content">
           <div class="title-section">
             <i class="fas fa-users header-icon"></i>
-            <h1>Teams Management</h1>
-            <div class="team-count-badge">{{ teams.length }} teams</div>
+            <h1 class="page-title">Teams Management</h1>
+            <div class="count-badge teams-badge">{{ teams.length }} teams</div>
           </div>
-          <button mat-raised-button color="primary" (click)="openTeamDialog()" class="add-button" *ngIf="permissionService.canManageTeams()">
+          <button mat-raised-button color="primary" (click)="openTeamDialog()" class="action-button" *ngIf="permissionService.canManageTeams()">
             <i class="fas fa-plus"></i>
             Add Team
           </button>
@@ -45,8 +43,8 @@ import { TeamDialogComponent } from './team-dialog.component';
         </div>
       </div>
 
-      <div class="teams-grid">
-        <mat-card *ngFor="let team of teams" class="team-card" (click)="viewTeamDetails(team.ID)">
+      <div class="teams-grid responsive-grid grid-3-cols">
+        <mat-card *ngFor="let team of teams" class="team-card modern-card" (click)="viewTeamDetails(team.ID)">
           <div class="team-header">
             <div class="team-avatar">
               <i class="{{ getTeamIcon(team.name) }}"></i>
@@ -133,11 +131,11 @@ import { TeamDialogComponent } from './team-dialog.component';
           </mat-card-actions>
         </mat-card>
         
-        <div *ngIf="teams.length === 0" class="no-teams">
-          <i class="fas fa-users-slash"></i>
+        <div *ngIf="teams.length === 0" class="no-data">
+          <i class="fas fa-users-slash no-data-icon"></i>
           <h3>No teams yet</h3>
           <p>Create your first team to get started!</p>
-          <button mat-raised-button color="primary" (click)="openTeamDialog()">
+          <button mat-raised-button color="primary" (click)="openTeamDialog()" class="action-button">
             <i class="fas fa-plus"></i>
             Create First Team
           </button>
@@ -146,94 +144,27 @@ import { TeamDialogComponent } from './team-dialog.component';
     </div>
   `,
   styles: [`
-    .teams-container {
-      padding: 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-    }
-
-    .header {
-      margin-bottom: 30px;
-    }
-
-    .header-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      padding: 20px;
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .title-section {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .header-icon {
-      font-size: 2.5rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      color: #667eea;
-    }
-
-    .header h1 {
-      margin: 0;
-      color: #333;
-      font-size: 2rem;
-    }
-
-    .team-count-badge {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .add-button {
-      border-radius: 12px;
-      padding: 12px 20px;
-      font-weight: 500;
-    }
-
-    .teams-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-      gap: 20px;
-    }
-
+    /* Styles spécifiques Teams - optimisés */
     .team-card {
-      border-radius: 16px;
-      overflow: hidden;
-      transition: all 0.3s ease;
       cursor: pointer;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-    }
-
-    .team-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+      position: relative;
+      overflow: hidden;
     }
 
     .team-header {
       display: flex;
       align-items: center;
-      padding: 20px 20px 10px;
-      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
+      margin: -16px -16px 20px -16px;
     }
 
     .team-avatar {
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.2);
+      background: rgba(255, 255, 255, 0.2);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -243,39 +174,27 @@ import { TeamDialogComponent } from './team-dialog.component';
 
     .team-avatar i {
       font-size: 2rem;
-    }
-
-    .stat-item i {
-      font-size: 1.2rem;
-      width: 1.2rem;
-    }
-
-    .no-teams i {
-      font-size: 4rem;
-      color: #ccc;
-      margin-bottom: 20px;
+      color: white;
     }
 
     .team-info h3 {
       margin: 0 0 5px;
-      font-size: 1.3rem;
+      font-size: 1.4rem;
       font-weight: 600;
     }
 
     .team-description {
       margin: 0;
       opacity: 0.9;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
     }
 
-    .team-content {
-      padding: 20px !important;
-    }
+    .team-content { padding: 0 20px !important; }
 
     .team-stats {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 15px;
+      margin-bottom: 20px;
     }
 
     .stat-item {
@@ -286,36 +205,39 @@ import { TeamDialogComponent } from './team-dialog.component';
       color: #666;
     }
 
-    .members-preview {
-      margin-top: 15px;
+    .stat-item i {
+      font-size: 1.1rem;
+      width: 1.1rem;
     }
+
+    .members-preview { margin-bottom: 20px; }
 
     .members-avatars {
       display: flex;
       align-items: center;
+      gap: -8px;
     }
 
     .member-avatar {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
       color: white;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.8rem;
       font-weight: 600;
-      margin-right: -8px;
       border: 2px solid white;
-      position: relative;
+      margin-left: -8px;
     }
 
     .more-members {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #f5f5f5;
+      background: #ddd;
       color: #666;
       display: flex;
       align-items: center;
@@ -323,146 +245,59 @@ import { TeamDialogComponent } from './team-dialog.component';
       font-size: 0.7rem;
       font-weight: 600;
       border: 2px solid white;
-      margin-left: 8px;
+      margin-left: -8px;
+    }
+
+    .skills-preview { margin-bottom: 20px; }
+
+    .skills-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      color: #333;
+      margin: 0 0 10px;
+    }
+
+    .skills-title i {
+      color: #667eea;
+    }
+
+    .skills-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .skill-item {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
     }
 
     .team-actions {
       padding: 0 20px 20px !important;
       display: flex;
-      justify-content: space-between;
+      gap: 10px;
     }
 
     .team-actions button {
       flex: 1;
-      margin: 0 5px;
       border-radius: 8px;
     }
 
-    .no-teams {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 60px 20px;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .no-teams h3 {
-      color: #666;
-      margin: 10px 0;
-    }
-
-    .no-teams p {
-      color: #999;
-      margin-bottom: 30px;
-    }
-
-    .skills-preview {
-      margin-top: 15px;
-      border-top: 1px solid #eee;
-      padding-top: 15px;
-    }
-
-    .skills-title {
-      margin: 0 0 10px;
-      font-size: 0.9rem;
-      color: #666;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .skills-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .skill-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 3px solid #667eea;
-    }
-
-    .skill-info {
-      flex: 1;
-    }
-
-    .skill-name {
-      font-weight: 500;
-      color: #333;
-      display: block;
-      font-size: 0.9rem;
-    }
-
-    .skill-requirements {
-      display: flex;
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .level-badge {
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: white;
-    }
-
-    .level-1 { background: #6c757d; }
-    .level-2 { background: #17a2b8; }
-    .level-3 { background: #ffc107; color: #333; }
-    .level-4 { background: #fd7e14; }
-    .level-5 { background: #dc3545; }
-
-    .count-badge {
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 500;
-      background: #e9ecef;
-      color: #495057;
-    }
-
-    .count-badge.sufficient {
-      background: #d4edda;
-      color: #155724;
-    }
-
-    .count-badge.insufficient {
-      background: #f8d7da;
-      color: #721c24;
-    }
-
-    .more-skills {
-      text-align: center;
-      color: #666;
-      font-size: 0.8rem;
-      padding: 8px;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border: 1px dashed #dee2e6;
-    }
-
-    .admin-note {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 10px 15px;
-      border-radius: 6px;
-      margin-top: 15px;
-      color: white;
-      font-size: 0.9rem;
-    }
-
-    .admin-note i {
-      color: #ffd700;
+    @media (max-width: 768px) {
+      .team-stats {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .team-actions {
+        flex-direction: column;
+      }
     }
   `]
 })

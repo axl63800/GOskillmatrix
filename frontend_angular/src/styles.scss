@@ -1,6 +1,9 @@
 /* Font Awesome */
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
+/* Styles communs optimisés */
+@import 'app/shared/styles/common.scss';
+
 /* Material Theme */
 html, body { height: 100%; }
 body { 

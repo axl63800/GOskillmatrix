@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -24,7 +23,6 @@ import { SkillDialogComponent } from './skill-dialog.component';
     FormsModule,
     MatCardModule,
     MatButtonModule,
-    MatIconModule,
     MatTableModule,
     MatDialogModule,
     MatSnackBarModule,
@@ -34,15 +32,15 @@ import { SkillDialogComponent } from './skill-dialog.component';
     MatChipsModule
   ],
   template: `
-    <div class="skills-container">
-      <div class="header">
+    <div class="page-container">
+      <div class="page-header">
         <div class="header-content">
           <div class="title-section">
             <i class="fas fa-brain header-icon"></i>
-            <h1>Skills Management</h1>
-            <div class="skills-count-badge">{{ skills?.length || 0 }} skills</div>
+            <h1 class="page-title">Skills Management</h1>
+            <div class="count-badge skills-badge">{{ skills?.length || 0 }} skills</div>
           </div>
-          <button mat-raised-button color="primary" (click)="openSkillDialog()" class="add-button" *ngIf="permissionService.canManageSkills()">
+          <button mat-raised-button color="primary" (click)="openSkillDialog()" class="action-button" *ngIf="permissionService.canManageSkills()">
             <i class="fas fa-plus"></i>
             Add Skill
           </button>
@@ -62,7 +60,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
               <mat-form-field class="search-field">
                 <mat-label>Search skills</mat-label>
                 <input matInput [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Enter skill name or description">
-                <mat-icon matSuffix>search</mat-icon>
+                <i class="fas fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #666; pointer-events: none;"></i>
               </mat-form-field>
 
               <!-- Category Filter -->
@@ -89,7 +87,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
 
               <!-- Clear Filters -->
               <button mat-button (click)="clearFilters()" class="clear-filters-btn">
-                <mat-icon>clear</mat-icon>
+                <i class="fas fa-times"></i>
                 Clear Filters
               </button>
             </div>
@@ -100,11 +98,11 @@ import { SkillDialogComponent } from './skill-dialog.component';
               <mat-chip-listbox class="filters-chips">
                 <mat-chip-option *ngIf="searchTerm" (removed)="clearSearch()">
                   Search: "{{ searchTerm }}"
-                  <mat-icon matChipRemove>cancel</mat-icon>
+                  <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearSearch()"></i>
                 </mat-chip-option>
                 <mat-chip-option *ngIf="selectedCategory" (removed)="clearCategory()">
                   Category: {{ selectedCategory }}
-                  <mat-icon matChipRemove>cancel</mat-icon>
+                  <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearCategory()"></i>
                 </mat-chip-option>
               </mat-chip-listbox>
             </div>
@@ -205,61 +203,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
     </div>
   `,
   styles: [`
-    .skills-container {
-      padding: 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-    }
-
-    .header {
-      margin-bottom: 30px;
-    }
-
-    .header-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      padding: 20px;
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .title-section {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .header-icon {
-      font-size: 2.5rem;
-      width: 2.5rem;
-      height: 2.5rem;
-      color: #667eea;
-    }
-
-    .header h1 {
-      margin: 0;
-      color: #333;
-      font-size: 2rem;
-    }
-
-    .skills-count-badge {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .add-button {
-      border-radius: 12px;
-      padding: 12px 20px;
-      font-weight: 500;
-    }
-
+    /* Styles spécifiques au composant Skills - optimisés */
     .skills-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -283,83 +227,22 @@ import { SkillDialogComponent } from './skill-dialog.component';
       display: flex;
       align-items: center;
       padding: 20px 20px 10px;
-      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
       color: white;
     }
 
-    /* Category-based colors for skill cards */
-    .skill-card.programming {
-      border-left: 4px solid #4caf50;
-    }
-
-    .skill-card.programming .skill-header {
-      background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
-    }
-
-    .skill-card.design {
-      border-left: 4px solid #e91e63;
-    }
-
-    .skill-card.design .skill-header {
-      background: linear-gradient(135deg, #e91e63 0%, #f06292 100%);
-    }
-
-    .skill-card.management {
-      border-left: 4px solid #ff9800;
-    }
-
-    .skill-card.management .skill-header {
-      background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
-    }
-
-    .skill-card.communication {
-      border-left: 4px solid #9c27b0;
-    }
-
-    .skill-card.communication .skill-header {
-      background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%);
-    }
-
-    .skill-card.analysis {
-      border-left: 4px solid #2196f3;
-    }
-
-    .skill-card.analysis .skill-header {
-      background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%);
-    }
-
-    .skill-card.technical {
-      border-left: 4px solid #607d8b;
-    }
-
-    .skill-card.technical .skill-header {
-      background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%);
-    }
-
-    /* Category badges in skill icon */
-    .skill-card.programming .skill-icon {
-      background: rgba(76, 175, 80, 0.2);
-    }
-
-    .skill-card.design .skill-icon {
-      background: rgba(233, 30, 99, 0.2);
-    }
-
-    .skill-card.management .skill-icon {
-      background: rgba(255, 152, 0, 0.2);
-    }
-
-    .skill-card.communication .skill-icon {
-      background: rgba(156, 39, 176, 0.2);
-    }
-
-    .skill-card.analysis .skill-icon {
-      background: rgba(33, 150, 243, 0.2);
-    }
-
-    .skill-card.technical .skill-icon {
-      background: rgba(96, 125, 139, 0.2);
-    }
+    /* Category colors for skills */
+    .skill-card.programming { border-left: 4px solid #4caf50; }
+    .skill-card.programming .skill-header { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); }
+    .skill-card.design { border-left: 4px solid #e91e63; }
+    .skill-card.design .skill-header { background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); }
+    .skill-card.management { border-left: 4px solid #ff9800; }
+    .skill-card.management .skill-header { background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%); }
+    .skill-card.communication { border-left: 4px solid #9c27b0; }
+    .skill-card.communication .skill-header { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); }
+    .skill-card.analysis { border-left: 4px solid #2196f3; }
+    .skill-card.analysis .skill-header { background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%); }
+    .skill-card.technical { border-left: 4px solid #607d8b; }
+    .skill-card.technical .skill-header { background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%); }
 
     .skill-icon {
       width: 60px;
@@ -373,20 +256,8 @@ import { SkillDialogComponent } from './skill-dialog.component';
       backdrop-filter: blur(10px);
     }
 
-    .skill-icon i {
-      font-size: 2rem;
-    }
-
-    .stat-item i {
-      font-size: 1.2rem;
-      width: 1.2rem;
-    }
-
-    .no-skills i {
-      font-size: 4rem;
-      color: #ccc;
-      margin-bottom: 20px;
-    }
+    .skill-icon i { font-size: 2rem; }
+    .stat-item i { font-size: 1.2rem; width: 1.2rem; }
 
     .skill-info h3 {
       margin: 0 0 5px;
@@ -400,9 +271,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
       font-size: 0.9rem;
     }
 
-    .skill-content {
-      padding: 20px !important;
-    }
+    .skill-content { padding: 20px !important; }
 
     .skill-stats {
       display: flex;
@@ -418,9 +287,7 @@ import { SkillDialogComponent } from './skill-dialog.component';
       color: #666;
     }
 
-    .skill-level-indicator {
-      margin-top: 15px;
-    }
+    .skill-level-indicator { margin-top: 15px; }
 
     .level-label {
       font-size: 0.8rem;
@@ -463,6 +330,12 @@ import { SkillDialogComponent } from './skill-dialog.component';
       box-shadow: 0 8px 32px rgba(0,0,0,0.1);
     }
 
+    .no-skills i {
+      font-size: 4rem;
+      color: #ccc;
+      margin-bottom: 20px;
+    }
+
     .no-skills h3 {
       color: #666;
       margin: 10px 0;
@@ -473,59 +346,10 @@ import { SkillDialogComponent } from './skill-dialog.component';
       margin-bottom: 30px;
     }
 
-    .admin-note {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 10px 15px;
-      border-radius: 6px;
-      margin-top: 15px;
-      color: white;
-      font-size: 0.9rem;
-    }
-
-    .admin-note i {
-      color: #ffd700;
-    }
-
-    /* Filter Section Styles */
-    .filter-section {
-      margin-bottom: 24px;
-    }
-
-    .filter-card {
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .filters-container {
-      display: flex;
-      gap: 16px;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .search-field {
-      flex: 2;
-      min-width: 200px;
-    }
-
-    .category-field,
-    .sort-field {
-      flex: 1;
-      min-width: 150px;
-    }
-
-    .clear-filters-btn {
-      margin-left: auto;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-    }
-
+    /* Filter specific styles */
+    .search-field { flex: 2; min-width: 200px; }
+    .category-field, .sort-field { flex: 1; min-width: 150px; }
+    
     .active-filters {
       margin-top: 16px;
       padding-top: 16px;
@@ -544,90 +368,9 @@ import { SkillDialogComponent } from './skill-dialog.component';
       flex-wrap: wrap;
     }
 
-    .results-count {
-      text-align: center;
-      color: #666;
-      font-size: 14px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid #eee;
-    }
-
-    /* Category Legend */
-    .category-legend {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid #eee;
-    }
-
-    .legend-label {
-      font-weight: 500;
-      color: #666;
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    .legend-items {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: center;
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: #666;
-    }
-
-    .legend-color {
-      width: 12px;
-      height: 12px;
-      border-radius: 3px;
-    }
-
-    .legend-item.programming .legend-color {
-      background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
-    }
-
-    .legend-item.design .legend-color {
-      background: linear-gradient(135deg, #e91e63 0%, #f06292 100%);
-    }
-
-    .legend-item.management .legend-color {
-      background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
-    }
-
-    .legend-item.communication .legend-color {
-      background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%);
-    }
-
-    .legend-item.analysis .legend-color {
-      background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%);
-    }
-
-    .legend-item.technical .legend-color {
-      background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%);
-    }
-
     @media (max-width: 768px) {
-      .filters-container {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .search-field,
-      .category-field,
-      .sort-field {
-        flex: none;
-        width: 100%;
-      }
-
-      .clear-filters-btn {
-        margin-left: 0;
-        align-self: center;
+      .skills-grid {
+        grid-template-columns: 1fr;
       }
     }
   `]
