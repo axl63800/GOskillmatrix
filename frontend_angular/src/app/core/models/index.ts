@@ -2,7 +2,7 @@ export interface User {
   ID: number;
   email: string;
   name: string;
-  role: 'ADMIN' | 'SKILL_MANAGER' | 'TEAM_MANAGER' | 'USER';
+  roles: ('ADMIN' | 'SKILL_MANAGER' | 'TEAM_MANAGER' | 'JOB_MANAGER' | 'USER')[];
   teamId?: number;
   jobId?: number;
   CreatedAt: string;

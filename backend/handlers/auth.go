@@ -57,7 +57,7 @@ func Register(c *gin.Context) {
         Name:     input.Name,
         Email:    input.Email,
         Password: string(hashedPassword),
-        Role:     models.RoleUser,
+        Roles:    models.RoleSlice{models.RoleUser},
     }
 
     if result := config.DB.Create(&user); result.Error != nil {
@@ -66,7 +66,7 @@ func Register(c *gin.Context) {
     }
 
     // Generate token
-    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Role))
+    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Roles[0]))
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
         return
@@ -78,7 +78,7 @@ func Register(c *gin.Context) {
             "id":    user.ID,
             "name":  user.Name,
             "email": user.Email,
-            "role":  user.Role,
+            "roles": user.Roles,
         },
     })
 }
@@ -101,7 +101,7 @@ func Login(c *gin.Context) {
         return
     }
 
-    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Role))
+    token, err := utils.GenerateToken(user.ID, user.Email, string(user.Roles[0]))
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate token"})
         return
@@ -113,7 +113,7 @@ func Login(c *gin.Context) {
             "id":    user.ID,
             "name":  user.Name,
             "email": user.Email,
-            "role":  user.Role,
+            "roles": user.Roles,
         },
     })
 }
@@ -145,7 +145,7 @@ func GetMe(c *gin.Context) {
         "id":        user.ID,
         "name":      user.Name,
         "email":     user.Email,
-        "role":      user.Role,
+        "roles":     user.Roles,
         "teamId":    user.TeamID,
         "jobId":     user.JobID,
         "createdAt": user.CreatedAt,
@@ -153,7 +153,7 @@ func GetMe(c *gin.Context) {
     })
 }
 
-// PromoteToAdmin promotes a user to admin role (temporary endpoint for testing)
+// PromoteToAdmin promotes a user to admin role with all permissions
 func PromoteToAdmin(c *gin.Context) {
 	email := c.Param("email")
 	
@@ -163,8 +163,22 @@ func PromoteToAdmin(c *gin.Context) {
 		return
 	}
 	
-	user.Role = models.RoleAdmin
-	config.DB.Save(&user)
+	// Give user ALL roles (full admin privileges)
+	user.Roles = models.RoleSlice{
+		models.RoleAdmin,
+		models.RoleSkillManager,
+		models.RoleTeamManager,
+		models.RoleJobManager,
+		models.RoleUser,
+	}
 	
-	c.JSON(http.StatusOK, gin.H{"message": "User promoted to admin"})
+	if err := config.DB.Save(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to promote user"})
+		return
+	}
+	
+	c.JSON(http.StatusOK, gin.H{
+		"message": "User promoted to admin with all privileges",
+		"roles": user.Roles,
+	})
 }

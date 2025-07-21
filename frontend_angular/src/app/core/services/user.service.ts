@@ -1,18 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-
-export interface User {
-  ID: number;
-  name: string;
-  email: string;
-  role: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import { map } from 'rxjs/operators';
+import { User } from '../models/index';
 
 export interface UpdateUserRoleRequest {
-  role: string;
+  roles: string[];
 }
 
 @Injectable({
@@ -23,19 +16,34 @@ export class UserService {
 
   constructor(private http: HttpClient) {}
 
+  // Normaliser les données utilisateur pour s'assurer que roles est toujours un tableau
+  private normalizeUser(user: any): User {
+    return {
+      ...user,
+      roles: Array.isArray(user.roles) ? user.roles : []
+    };
+  }
+
+  private normalizeUsers(users: any[]): User[] {
+    return users.map(user => this.normalizeUser(user));
+  }
+
   // Obtenir tous les utilisateurs
   getUsers(): Observable<User[]> {
-    return this.http.get<User[]>(`${this.API_URL}/users`);
+    return this.http.get<any[]>(`${this.API_URL}/users`)
+      .pipe(map(users => this.normalizeUsers(users)));
   }
 
   // Obtenir un utilisateur par ID
   getUserById(id: number): Observable<User> {
-    return this.http.get<User>(`${this.API_URL}/users/${id}`);
+    return this.http.get<any>(`${this.API_URL}/users/${id}`)
+      .pipe(map(user => this.normalizeUser(user)));
   }
 
-  // Mettre à jour le rôle d'un utilisateur
-  updateUserRole(userId: number, role: string): Observable<User> {
-    return this.http.put<User>(`${this.API_URL}/users/${userId}/role`, { role });
+  // Mettre à jour les rôles d'un utilisateur
+  updateUserRole(userId: number, roles: string[]): Observable<User> {
+    return this.http.put<any>(`${this.API_URL}/users/${userId}/role`, { roles })
+      .pipe(map(user => this.normalizeUser(user)));
   }
 
   // Promouvoir un utilisateur en admin

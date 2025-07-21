@@ -43,19 +43,19 @@ import { PermissionService } from './core/services/permission.service';
               <i class="fas fa-tachometer-alt"></i>
               <span>Dashboard</span>
             </a>
-            <a mat-list-item routerLink="/teams" routerLinkActive="active" *ngIf="permissionService.canManageTeams()">
+            <a mat-list-item routerLink="/teams" routerLinkActive="active" *ngIf="(permissionService.permissions$ | async)?.canManageTeams">
               <i class="fas fa-users"></i>
               <span>Teams</span>
             </a>
-            <a mat-list-item routerLink="/skills" routerLinkActive="active" *ngIf="permissionService.canManageSkills()">
+            <a mat-list-item routerLink="/skills" routerLinkActive="active" *ngIf="(permissionService.permissions$ | async)?.canManageSkills">
               <i class="fas fa-brain"></i>
               <span>Skills</span>
             </a>
-            <a mat-list-item routerLink="/jobs" routerLinkActive="active" *ngIf="permissionService.canManageJobs()">
+            <a mat-list-item routerLink="/jobs" routerLinkActive="active" *ngIf="(permissionService.permissions$ | async)?.canManageJobs">
               <i class="fas fa-briefcase"></i>
               <span>Jobs</span>
             </a>
-            <a mat-list-item routerLink="/skill-gap" routerLinkActive="active" *ngIf="permissionService.canViewReports()">
+            <a mat-list-item routerLink="/skill-gap" routerLinkActive="active" *ngIf="(permissionService.permissions$ | async)?.canViewReports">
               <i class="fas fa-chart-bar"></i>
               <span>Skill Gap Analysis</span>
             </a>
@@ -63,7 +63,7 @@ import { PermissionService } from './core/services/permission.service';
               <i class="fas fa-user-circle"></i>
               <span>My Profile</span>
             </a>
-            <a mat-list-item routerLink="/user-management" routerLinkActive="active" *ngIf="permissionService.canManageUsers()">
+            <a mat-list-item routerLink="/user-management" routerLinkActive="active" *ngIf="(permissionService.permissions$ | async)?.canManageUsers">
               <i class="fas fa-users-cog"></i>
               <span>User Management</span>
             </a>
@@ -131,7 +131,17 @@ export class AppComponent {
   constructor(
     public authService: AuthService,
     public permissionService: PermissionService
-  ) {}
+  ) {
+    // Subscribe to permission changes to automatically update the UI
+    this.permissionService.permissions$.subscribe(permissions => {
+      console.log('AppComponent: Permissions updated:', permissions);
+    });
+
+    // Subscribe to auth changes
+    this.authService.currentUser$.subscribe(user => {
+      console.log('AppComponent: Current user changed:', user);
+    });
+  }
 
   logout() {
     this.authService.logout();

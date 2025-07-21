@@ -10,7 +10,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
-import { UserService, User } from '../../core/services/user.service';
+import { UserService } from '../../core/services/user.service';
+import { AuthService } from '../../core/services/auth.service';
+import { User } from '../../core/models/index';
 import { PermissionService } from '../../core/services/permission.service';
 
 @Component({
@@ -107,12 +109,12 @@ import { PermissionService } from '../../core/services/permission.service';
                     <td mat-cell *matCellDef="let user">
                       <div class="role-section">
                         <mat-chip-listbox *ngIf="editingUserId !== user.ID">
-                          <mat-chip [class]="getRoleClass(user.role)">
-                            {{ getRoleLabel(user.role) }}
+                          <mat-chip *ngFor="let role of (user.roles || [])" [class]="getRoleClass(role)">
+                            {{ getRoleLabel(role) }}
                           </mat-chip>
                         </mat-chip-listbox>
                         <mat-form-field *ngIf="editingUserId === user.ID" appearance="outline">
-                          <mat-select [(value)]="newRole">
+                          <mat-select [(value)]="newRoles" multiple>
                             <mat-option value="USER">User</mat-option>
                             <mat-option value="TEAM_MANAGER">Team Manager</mat-option>
                             <mat-option value="JOB_MANAGER">Job Manager</mat-option>
@@ -129,7 +131,7 @@ import { PermissionService } from '../../core/services/permission.service';
                     <th mat-header-cell *matHeaderCellDef>Permissions</th>
                     <td mat-cell *matCellDef="let user">
                       <div class="permissions-list">
-                        <span class="permission-item" *ngFor="let permission of getUserPermissions(user.role)">
+                        <span class="permission-item" *ngFor="let permission of getUserPermissions(user.roles || [])">
                           <i class="fas fa-check permission-icon"></i>
                           {{ permission }}
                         </span>
@@ -365,12 +367,13 @@ export class UserManagementComponent implements OnInit {
   users: User[] = [];
   displayedColumns: string[] = ['name', 'email', 'role', 'permissions', 'actions'];
   editingUserId: number | null = null;
-  newRole: string = '';
+  newRoles: string[] = [];
   showPromoteForm = false;
   promoteEmail = '';
 
   constructor(
     private userService: UserService,
+    private authService: AuthService,
     private permissionService: PermissionService,
     private snackBar: MatSnackBar
   ) {}
@@ -414,18 +417,39 @@ export class UserManagementComponent implements OnInit {
     }
   }
 
-  getUserPermissions(role: string): string[] {
-    const permissions = [];
+  getUserPermissions(roles: string[]): string[] {
+    const permissions = new Set<string>();
     
-    if (role === 'ADMIN') {
-      permissions.push('Manage Users', 'Manage Jobs', 'Manage Skills', 'Manage Teams', 'View Reports');
-    } else if (role === 'SKILL_MANAGER') {
-      permissions.push('Manage Jobs', 'Manage Skills', 'Manage Teams', 'View Reports');
-    } else if (role === 'USER') {
-      permissions.push('View Data', 'Manage Own Profile');
+    // Guard against undefined, null, or non-array roles
+    if (!roles || !Array.isArray(roles)) {
+      return [];
     }
     
-    return permissions;
+    for (const role of roles) {
+      if (role === 'ADMIN') {
+        permissions.add('Manage Users');
+        permissions.add('Manage Jobs');
+        permissions.add('Manage Skills');
+        permissions.add('Manage Teams');
+        permissions.add('View Reports');
+      } else if (role === 'SKILL_MANAGER') {
+        permissions.add('Manage Jobs');
+        permissions.add('Manage Skills');
+        permissions.add('Manage Teams');
+        permissions.add('View Reports');
+      } else if (role === 'TEAM_MANAGER') {
+        permissions.add('Manage Teams');
+        permissions.add('View Reports');
+      } else if (role === 'JOB_MANAGER') {
+        permissions.add('Manage Jobs');
+        permissions.add('View Reports');
+      } else if (role === 'USER') {
+        permissions.add('View Data');
+        permissions.add('Manage Own Profile');
+      }
+    }
+    
+    return Array.from(permissions);
   }
 
   canEditUser(user: User): boolean {
@@ -443,16 +467,17 @@ export class UserManagementComponent implements OnInit {
 
   editUserRole(user: User): void {
     this.editingUserId = user.ID;
-    this.newRole = user.role;
+    this.newRoles = [...(user.roles || [])];
   }
 
   saveUserRole(user: User): void {
-    if (this.newRole === user.role) {
+    const currentRoles = user.roles || [];
+    if (JSON.stringify(this.newRoles.sort()) === JSON.stringify(currentRoles.sort())) {
       this.cancelEditRole();
       return;
     }
 
-    this.userService.updateUserRole(user.ID, this.newRole).subscribe({
+    this.userService.updateUserRole(user.ID, this.newRoles).subscribe({
       next: (updatedUser) => {
         this.snackBar.open('User role updated successfully', 'Close', { duration: 3000 });
         this.loadUsers();
@@ -467,7 +492,7 @@ export class UserManagementComponent implements OnInit {
 
   cancelEditRole(): void {
     this.editingUserId = null;
-    this.newRole = '';
+    this.newRoles = [];
   }
 
   deleteUser(user: User): void {
@@ -491,11 +516,28 @@ export class UserManagementComponent implements OnInit {
       return;
     }
 
+    // Check if the promoted user is the current user
+    const currentUser = this.authService.getCurrentUser();
+    const isPromotingSelf = currentUser && currentUser.email === this.promoteEmail;
+
     this.userService.promoteToAdmin(this.promoteEmail).subscribe({
       next: () => {
         this.snackBar.open('User promoted to admin successfully', 'Close', { duration: 3000 });
         this.loadUsers();
         this.cancelPromote();
+        
+        // If the current user was promoted, refresh their permissions
+        if (isPromotingSelf) {
+          this.permissionService.refreshFromAPI().subscribe({
+            next: (permissions) => {
+              console.log('Current user permissions refreshed after promotion:', permissions);
+              this.snackBar.open('Your permissions have been updated! You now have admin access.', 'Close', { duration: 5000 });
+            },
+            error: (error) => {
+              console.error('Error refreshing permissions:', error);
+            }
+          });
+        }
       },
       error: (error) => {
         console.error('Error promoting user:', error);

@@ -40,6 +40,33 @@
 | **Profil personnel** | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Gestion des utilisateurs** | ✅ | ❌ | ❌ | ❌ | ❌ |
 
+## Permissions Détaillées par Rôle
+
+### ADMIN
+- ✅ Manage Users
+- ✅ Manage Jobs  
+- ✅ Manage Skills
+- ✅ Manage Teams
+- ✅ View Reports
+
+### SKILL_MANAGER
+- ✅ Manage Jobs
+- ✅ Manage Skills
+- ✅ Manage Teams
+- ✅ View Reports
+
+### TEAM_MANAGER
+- ✅ Manage Teams
+- ✅ View Reports
+
+### JOB_MANAGER
+- ✅ Manage Jobs
+- ✅ View Reports
+
+### USER
+- ✅ View Data
+- ✅ Manage Own Profile
+
 ## Actions Spécifiques
 
 ### Skills Management

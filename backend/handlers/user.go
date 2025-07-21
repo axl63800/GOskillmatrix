@@ -12,7 +12,7 @@ func GetUsers(c *gin.Context) {
 	var users []models.User
 	
 	// Get all users, excluding sensitive fields
-	if err := config.DB.Select("id, name, email, role, team_id, job_id").Find(&users).Error; err != nil {
+	if err := config.DB.Select("id, name, email, roles, team_id, job_id, created_at, updated_at").Find(&users).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch users"})
 		return
 	}
@@ -25,7 +25,7 @@ func GetUserByID(c *gin.Context) {
 	id := c.Param("id")
 	var user models.User
 	
-	if err := config.DB.Select("id, name, email, role, team_id, job_id").First(&user, id).Error; err != nil {
+	if err := config.DB.Select("id, name, email, roles, team_id, job_id, created_at, updated_at").First(&user, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 		return
 	}
@@ -64,7 +64,7 @@ func UpdateMyJob(c *gin.Context) {
 }
 
 type UpdateUserRoleRequest struct {
-	Role string `json:"role" binding:"required"`
+	Roles []string `json:"roles" binding:"required"`
 }
 
 // UpdateUserRole updates a user's role (admin only)
@@ -77,10 +77,23 @@ func UpdateUserRole(c *gin.Context) {
 		return
 	}
 	
-	// Validate role
-	if input.Role != "USER" && input.Role != "SKILL_MANAGER" && input.Role != "ADMIN" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role"})
-		return
+	// Validate roles
+	validRoles := []string{"USER", "TEAM_MANAGER", "JOB_MANAGER", "SKILL_MANAGER", "ADMIN"}
+	var roles []models.Role
+	
+	for _, roleStr := range input.Roles {
+		isValidRole := false
+		for _, validRole := range validRoles {
+			if roleStr == validRole {
+				isValidRole = true
+				break
+			}
+		}
+		if !isValidRole {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role: " + roleStr + ". Valid roles are: USER, TEAM_MANAGER, JOB_MANAGER, SKILL_MANAGER, ADMIN"})
+			return
+		}
+		roles = append(roles, models.Role(roleStr))
 	}
 	
 	var user models.User
@@ -89,10 +102,10 @@ func UpdateUserRole(c *gin.Context) {
 		return
 	}
 	
-	// Update the role
-	user.Role = models.Role(input.Role)
+	// Update the roles
+	user.Roles = roles
 	if err := config.DB.Save(&user).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update user role"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update user roles"})
 		return
 	}
 	
