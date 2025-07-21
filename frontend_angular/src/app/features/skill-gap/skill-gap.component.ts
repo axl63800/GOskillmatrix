@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BaseChartDirective } from 'ng2-charts';
@@ -19,7 +18,6 @@ import { forkJoin } from 'rxjs';
     CommonModule,
     MatCardModule,
     MatButtonModule,
-    MatIconModule,
     MatTableModule,
     MatSnackBarModule,
     BaseChartDirective
@@ -27,11 +25,17 @@ import { forkJoin } from 'rxjs';
   template: `
     <div class="skill-gap-container">
       <div class="header">
-        <h1>Skill Gap Analysis</h1>
-        <button mat-raised-button color="primary" (click)="refreshData()">
-          <mat-icon>refresh</mat-icon>
-          Refresh
-        </button>
+        <div class="header-content">
+          <div class="title-section">
+            <i class="fas fa-chart-line header-icon"></i>
+            <h1>Skill Gap Analysis</h1>
+            <div class="gap-count-badge">{{ totalGaps }} gaps found</div>
+          </div>
+          <button mat-raised-button color="primary" (click)="refreshData()" class="refresh-button">
+            <i class="fas fa-sync-alt"></i>
+            Refresh
+          </button>
+        </div>
       </div>
 
       <!-- Summary Cards -->
@@ -39,7 +43,7 @@ import { forkJoin } from 'rxjs';
         <mat-card class="summary-card">
           <mat-card-content>
             <div class="summary-content">
-              <mat-icon color="warn">trending_down</mat-icon>
+              <i class="fas fa-exclamation-triangle summary-icon"></i>
               <div class="summary-info">
                 <h2>{{ totalGaps }}</h2>
                 <p>Total Skill Gaps</p>
@@ -51,7 +55,7 @@ import { forkJoin } from 'rxjs';
         <mat-card class="summary-card">
           <mat-card-content>
             <div class="summary-content">
-              <mat-icon color="accent">psychology</mat-icon>
+              <i class="fas fa-brain summary-icon"></i>
               <div class="summary-info">
                 <h2>{{ uniqueSkills }}</h2>
                 <p>Skills with Gaps</p>
@@ -63,7 +67,7 @@ import { forkJoin } from 'rxjs';
         <mat-card class="summary-card">
           <mat-card-content>
             <div class="summary-content">
-              <mat-icon color="primary">groups</mat-icon>
+              <i class="fas fa-users summary-icon"></i>
               <div class="summary-info">
                 <h2>{{ affectedTeams }}</h2>
                 <p>Affected Teams</p>
@@ -146,7 +150,7 @@ import { forkJoin } from 'rxjs';
             </div>
 
             <div *ngIf="!skillGaps || skillGaps.length === 0" class="no-data">
-              <mat-icon>analytics</mat-icon>
+              <i class="fas fa-chart-line no-data-icon"></i>
               <p>No skill gaps found. All teams meet their skill requirements!</p>
             </div>
           </mat-card-content>
@@ -162,29 +166,66 @@ import { forkJoin } from 'rxjs';
     }
 
     .header {
+      margin-bottom: 30px;
+    }
+
+    .header-content {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 30px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    .title-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .header-icon {
+      font-size: 2.5rem;
+      width: 2.5rem;
+      height: 2.5rem;
+      color: #667eea;
     }
 
     .header h1 {
       margin: 0;
-      color: white;
-      font-size: 2.5rem;
-      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      color: #333;
+      font-size: 2rem;
     }
 
-    .header button {
-      background: rgba(255, 255, 255, 0.2);
+    .gap-count-badge {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
       color: white;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      backdrop-filter: blur(10px);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
     }
 
-    .header button:hover {
-      background: rgba(255, 255, 255, 0.3);
+    .refresh-button {
+      border-radius: 12px;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      font-weight: 500;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .refresh-button:hover {
       transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .refresh-button i {
+      margin-right: 8px;
     }
 
     .summary-section {
@@ -230,7 +271,7 @@ import { forkJoin } from 'rxjs';
       padding: 20px;
     }
 
-    .summary-content mat-icon {
+    .summary-icon {
       font-size: 48px;
       width: 48px;
       height: 48px;
@@ -375,15 +416,10 @@ import { forkJoin } from 'rxjs';
       box-shadow: 0 8px 32px rgba(0,0,0,0.1);
     }
 
-    .no-data mat-icon {
+    .no-data-icon {
       font-size: 80px;
-      width: 80px;
-      height: 80px;
       margin-bottom: 20px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: #667eea;
     }
 
     .no-data p {
