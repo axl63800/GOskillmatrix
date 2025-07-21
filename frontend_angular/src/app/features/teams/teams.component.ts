@@ -488,8 +488,11 @@ export class TeamsComponent implements OnInit {
     this.teamService.getTeams().subscribe({
       next: (response) => {
         console.log('Teams loaded successfully:', response);
-        this.teams = response.data;
-        console.log('Teams array:', this.teams);
+        // Sort teams alphabetically by name
+        this.teams = (response.data || []).sort((a, b) => 
+          (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
+        );
+        console.log('Teams array (sorted):', this.teams);
         // Load skill gaps for each team
         this.teams.forEach(team => {
           this.loadTeamSkillGaps(team.ID);

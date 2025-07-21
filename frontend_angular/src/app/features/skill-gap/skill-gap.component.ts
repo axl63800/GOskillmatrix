@@ -8,7 +8,9 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 import { SkillService } from '../../core/services/skill.service';
-import { SkillGap } from '../../core/models';
+import { TeamService } from '../../core/services/team.service';
+import { SkillGap, Team } from '../../core/models';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-skill-gap',
@@ -447,6 +449,7 @@ export class SkillGapComponent implements OnInit {
 
   constructor(
     private skillService: SkillService,
+    private teamService: TeamService,
     private snackBar: MatSnackBar
   ) {}
 
@@ -459,16 +462,64 @@ export class SkillGapComponent implements OnInit {
   }
 
   loadSkillGaps(): void {
-    this.skillService.getMySkillGaps().subscribe({
-      next: (response: SkillGap[]) => {
-        this.skillGaps = response || [];
-        this.calculateSummary();
-        this.prepareChartData();
+    // Load all teams first, then get skill gaps for each team
+    this.teamService.getTeams().subscribe({
+      next: (teamsResponse) => {
+        const teams = teamsResponse.data || [];
+        
+        if (teams.length === 0) {
+          this.skillGaps = [];
+          this.calculateSummary();
+          this.prepareChartData();
+          return;
+        }
+
+        // Get skill gaps for all teams
+        const teamSkillGapRequests = teams.map((team: Team) => 
+          this.teamService.getTeamSkillGaps(team.ID)
+        );
+
+        forkJoin(teamSkillGapRequests).subscribe({
+          next: (allTeamSkillGaps: any[][]) => {
+            // Flatten all skill gaps and add team names
+            this.skillGaps = [];
+            
+            allTeamSkillGaps.forEach((teamSkillGaps, index) => {
+              const team = teams[index];
+              
+              if (teamSkillGaps && Array.isArray(teamSkillGaps)) {
+                teamSkillGaps.forEach((gap: any) => {
+                  this.skillGaps.push({
+                    ...gap,
+                    team_name: team.name,
+                    team_id: team.ID,
+                    skill_name: gap.skillName || gap.skill_name,
+                    required_level: gap.required || gap.required_level,
+                    current_count: gap.currentCount || gap.current_count
+                  });
+                });
+              }
+            });
+
+            console.log('All team skill gaps loaded:', this.skillGaps);
+            this.calculateSummary();
+            this.prepareChartData();
+          },
+          error: (error: any) => {
+            console.error('Error loading team skill gaps:', error);
+            this.snackBar.open('Error loading skill gap data', 'Close', { duration: 5000 });
+            this.skillGaps = [];
+            this.calculateSummary();
+            this.prepareChartData();
+          }
+        });
       },
       error: (error: any) => {
-        console.error('Error loading skill gaps:', error);
-        this.snackBar.open('Error loading skill gap data', 'Close', { duration: 5000 });
-        this.skillGaps = []; // Fallback to empty array on error
+        console.error('Error loading teams:', error);
+        this.snackBar.open('Error loading teams', 'Close', { duration: 5000 });
+        this.skillGaps = [];
+        this.calculateSummary();
+        this.prepareChartData();
       }
     });
   }
