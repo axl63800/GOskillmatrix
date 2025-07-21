@@ -1,8 +1,5 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
@@ -16,9 +13,6 @@ import { forkJoin } from 'rxjs';
   standalone: true,
   imports: [
     CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTableModule,
     MatSnackBarModule,
     BaseChartDirective
   ],
@@ -31,7 +25,7 @@ import { forkJoin } from 'rxjs';
             <h1 class="page-title">Skill Gap Analysis</h1>
             <div class="count-badge gaps-badge">{{ totalGaps }} gaps found</div>
           </div>
-          <button mat-raised-button color="primary" (click)="refreshData()" class="action-button">
+          <button (click)="refreshData()" class="action-button">
             <i class="fas fa-sync-alt"></i>
             Refresh
           </button>
@@ -40,8 +34,8 @@ import { forkJoin } from 'rxjs';
 
       <!-- Summary Cards -->
       <div class="responsive-grid grid-3-cols">
-        <mat-card class="summary-card danger modern-card">
-          <mat-card-content>
+        <div class="summary-card danger modern-card">
+          <div class="card-content">
             <div class="summary-content">
               <i class="fas fa-exclamation-triangle summary-icon"></i>
               <div class="summary-info">
@@ -49,11 +43,11 @@ import { forkJoin } from 'rxjs';
                 <p>Total Skill Gaps</p>
               </div>
             </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </div>
 
-        <mat-card class="summary-card info modern-card">
-          <mat-card-content>
+        <div class="summary-card info modern-card">
+          <div class="card-content">
             <div class="summary-content">
               <i class="fas fa-brain summary-icon"></i>
               <div class="summary-info">
@@ -61,11 +55,11 @@ import { forkJoin } from 'rxjs';
                 <p>Skills with Gaps</p>
               </div>
             </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </div>
 
-        <mat-card class="summary-card primary modern-card">
-          <mat-card-content>
+        <div class="summary-card primary modern-card">
+          <div class="card-content">
             <div class="summary-content">
               <i class="fas fa-users summary-icon"></i>
               <div class="summary-info">
@@ -73,17 +67,17 @@ import { forkJoin } from 'rxjs';
                 <p>Affected Teams</p>
               </div>
             </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </div>
       </div>
 
       <!-- Chart Section -->
       <div class="chart-section">
-        <mat-card class="modern-card">
+        <div class="modern-card">
           <div class="card-header-gradient">
             <h3 class="card-title">Skill Gap Overview by Team</h3>
           </div>
-          <mat-card-content>
+          <div class="card-content">
             <div class="chart-container" *ngIf="chartData">
               <canvas 
                 baseChart
@@ -95,57 +89,45 @@ import { forkJoin } from 'rxjs';
             <div *ngIf="!chartData" class="loading-message">
               Loading chart data...
             </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </div>
       </div>
 
       <!-- Table Section -->
       <div class="table-section">
-        <mat-card class="modern-card">
+        <div class="modern-card">
           <div class="card-header-gradient">
             <h3 class="card-title">Detailed Skill Gap Analysis</h3>
           </div>
-          <mat-card-content>
+          <div class="card-content">
             <div class="table-container">
-              <table mat-table [dataSource]="safeSkillGaps" class="skill-gaps-table">
-                <ng-container matColumnDef="teamName">
-                  <th mat-header-cell *matHeaderCellDef>Team</th>
-                  <td mat-cell *matCellDef="let gap">{{ gap.team_name }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="skillName">
-                  <th mat-header-cell *matHeaderCellDef>Skill</th>
-                  <td mat-cell *matCellDef="let gap">{{ gap.skill_name }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="requiredLevel">
-                  <th mat-header-cell *matHeaderCellDef>Required Level</th>
-                  <td mat-cell *matCellDef="let gap">{{ gap.required_level }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="currentCount">
-                  <th mat-header-cell *matHeaderCellDef>Current Count</th>
-                  <td mat-cell *matCellDef="let gap">{{ gap.current_count }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="gap">
-                  <th mat-header-cell *matHeaderCellDef>Gap</th>
-                  <td mat-cell *matCellDef="let gap" [class.critical-gap]="gap.gap > 5" [class.moderate-gap]="gap.gap > 2 && gap.gap <= 5" [class.minor-gap]="gap.gap > 0 && gap.gap <= 2">
-                    {{ gap.gap }}
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="status">
-                  <th mat-header-cell *matHeaderCellDef>Status</th>
-                  <td mat-cell *matCellDef="let gap">
-                    <span class="status-badge" [class.critical]="gap.gap > 5" [class.moderate]="gap.gap > 2 && gap.gap <= 5" [class.minor]="gap.gap > 0 && gap.gap <= 2" [class.good]="gap.gap <= 0">
-                      {{ getStatusText(gap.gap) }}
-                    </span>
-                  </td>
-                </ng-container>
-
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+              <table class="skill-gaps-table">
+                <thead>
+                  <tr>
+                    <th>Team</th>
+                    <th>Skill</th>
+                    <th>Required Level</th>
+                    <th>Current Count</th>
+                    <th>Gap</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let gap of safeSkillGaps">
+                    <td>{{ gap.team_name }}</td>
+                    <td>{{ gap.skill_name }}</td>
+                    <td>{{ gap.required_level }}</td>
+                    <td>{{ gap.current_count }}</td>
+                    <td [class.critical-gap]="gap.gap > 5" [class.moderate-gap]="gap.gap > 2 && gap.gap <= 5" [class.minor-gap]="gap.gap > 0 && gap.gap <= 2">
+                      {{ gap.gap }}
+                    </td>
+                    <td>
+                      <span class="status-badge" [class.critical]="gap.gap > 5" [class.moderate]="gap.gap > 2 && gap.gap <= 5" [class.minor]="gap.gap > 0 && gap.gap <= 2" [class.good]="gap.gap <= 0">
+                        {{ getStatusText(gap.gap) }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
               </table>
             </div>
 
@@ -153,8 +135,8 @@ import { forkJoin } from 'rxjs';
               <i class="fas fa-chart-line no-data-icon"></i>
               <p>No skill gaps found. All teams meet their skill requirements!</p>
             </div>
-          </mat-card-content>
-        </mat-card>
+          </div>
+        </div>
       </div>
     </div>
   `,
@@ -182,12 +164,22 @@ import { forkJoin } from 'rxjs';
     .skill-gaps-table {
       width: 100%;
       background: white;
+      border-collapse: collapse;
+      border-spacing: 0;
     }
 
     .skill-gaps-table th {
       background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
       color: #495057;
       font-weight: 600;
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 2px solid #dee2e6;
+    }
+
+    .skill-gaps-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #dee2e6;
     }
 
     .skill-gaps-table tr:nth-child(even) {
@@ -214,16 +206,56 @@ import { forkJoin } from 'rxjs';
       font-weight: bold;
     }
 
+    .status-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+
+    .status-badge.critical {
+      background-color: #ffebee;
+      color: #d32f2f;
+      border: 1px solid #f8bbd9;
+    }
+
+    .status-badge.moderate {
+      background-color: #fff3e0;
+      color: #f57c00;
+      border: 1px solid #ffcc02;
+    }
+
+    .status-badge.minor {
+      background-color: #fffde7;
+      color: #fbc02d;
+      border: 1px solid #fff176;
+    }
+
+    .status-badge.good {
+      background-color: #e8f5e8;
+      color: #2e7d32;
+      border: 1px solid #81c784;
+    }
+
     @media (max-width: 768px) {
       .chart-container {
         height: 300px;
+      }
+
+      .skill-gaps-table {
+        font-size: 0.875rem;
+      }
+
+      .skill-gaps-table th,
+      .skill-gaps-table td {
+        padding: 8px 12px;
       }
     }
   `]
 })
 export class SkillGapComponent implements OnInit {
   skillGaps: SkillGap[] = [];
-  displayedColumns: string[] = ['teamName', 'skillName', 'requiredLevel', 'currentCount', 'gap', 'status'];
   
   totalGaps = 0;
   uniqueSkills = 0;
