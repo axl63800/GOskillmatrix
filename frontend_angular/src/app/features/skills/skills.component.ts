@@ -1,11 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
 import { SkillService } from '../../core/services/skill.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { Skill } from '../../core/models';
@@ -16,12 +21,17 @@ import { SkillDialogComponent } from './skill-dialog.component';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     MatCardModule,
     MatButtonModule,
     MatIconModule,
     MatTableModule,
     MatDialogModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    MatInputModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatChipsModule
   ],
   template: `
     <div class="skills-container">
@@ -43,9 +53,104 @@ import { SkillDialogComponent } from './skill-dialog.component';
         </div>
       </div>
 
+      <!-- Filter Section -->
+      <div class="filter-section">
+        <mat-card class="filter-card">
+          <mat-card-content>
+            <div class="filters-container">
+              <!-- Search Field -->
+              <mat-form-field class="search-field">
+                <mat-label>Search skills</mat-label>
+                <input matInput [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Enter skill name or description">
+                <mat-icon matSuffix>search</mat-icon>
+              </mat-form-field>
+
+              <!-- Category Filter -->
+              <mat-form-field class="category-field">
+                <mat-label>Category</mat-label>
+                <mat-select [(ngModel)]="selectedCategory" (selectionChange)="applyFilters()">
+                  <mat-option value="">All Categories</mat-option>
+                  <mat-option *ngFor="let category of skillCategories" [value]="category">
+                    {{ category }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <!-- Sort Options -->
+              <mat-form-field class="sort-field">
+                <mat-label>Sort by</mat-label>
+                <mat-select [(ngModel)]="sortBy" (selectionChange)="applyFilters()">
+                  <mat-option value="name">Name (A-Z)</mat-option>
+                  <mat-option value="name-desc">Name (Z-A)</mat-option>
+                  <mat-option value="date">Newest First</mat-option>
+                  <mat-option value="date-desc">Oldest First</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <!-- Clear Filters -->
+              <button mat-button (click)="clearFilters()" class="clear-filters-btn">
+                <mat-icon>clear</mat-icon>
+                Clear Filters
+              </button>
+            </div>
+
+            <!-- Active Filters Display -->
+            <div class="active-filters" *ngIf="hasActiveFilters()">
+              <span class="filter-label">Active filters:</span>
+              <mat-chip-listbox class="filters-chips">
+                <mat-chip-option *ngIf="searchTerm" (removed)="clearSearch()">
+                  Search: "{{ searchTerm }}"
+                  <mat-icon matChipRemove>cancel</mat-icon>
+                </mat-chip-option>
+                <mat-chip-option *ngIf="selectedCategory" (removed)="clearCategory()">
+                  Category: {{ selectedCategory }}
+                  <mat-icon matChipRemove>cancel</mat-icon>
+                </mat-chip-option>
+              </mat-chip-listbox>
+            </div>
+
+            <!-- Results Count -->
+            <div class="results-count">
+              Showing {{ filteredSkills.length }} of {{ skills?.length || 0 }} skills
+            </div>
+
+            <!-- Category Legend -->
+            <div class="category-legend">
+              <span class="legend-label">Categories:</span>
+              <div class="legend-items">
+                <div class="legend-item programming">
+                  <div class="legend-color"></div>
+                  <span>Programming</span>
+                </div>
+                <div class="legend-item design">
+                  <div class="legend-color"></div>
+                  <span>Design</span>
+                </div>
+                <div class="legend-item management">
+                  <div class="legend-color"></div>
+                  <span>Management</span>
+                </div>
+                <div class="legend-item communication">
+                  <div class="legend-color"></div>
+                  <span>Communication</span>
+                </div>
+                <div class="legend-item analysis">
+                  <div class="legend-color"></div>
+                  <span>Analysis</span>
+                </div>
+                <div class="legend-item technical">
+                  <div class="legend-color"></div>
+                  <span>Technical</span>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
       <div class="skills-grid">
-        <mat-card *ngFor="let skill of skills" class="skill-card">
-          <div class="skill-header">
+        <mat-card *ngFor="let skill of filteredSkills" class="skill-card" [ngClass]="getSkillCategoryClass(skill)">
+          <div class="skill-header" [ngClass]="getSkillHeaderClass(skill)">
             <div class="skill-icon">
               <i class="{{ getSkillIcon(skill.name) }}"></i>
             </div>
@@ -182,6 +287,80 @@ import { SkillDialogComponent } from './skill-dialog.component';
       color: white;
     }
 
+    /* Category-based colors for skill cards */
+    .skill-card.programming {
+      border-left: 4px solid #4caf50;
+    }
+
+    .skill-card.programming .skill-header {
+      background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+    }
+
+    .skill-card.design {
+      border-left: 4px solid #e91e63;
+    }
+
+    .skill-card.design .skill-header {
+      background: linear-gradient(135deg, #e91e63 0%, #f06292 100%);
+    }
+
+    .skill-card.management {
+      border-left: 4px solid #ff9800;
+    }
+
+    .skill-card.management .skill-header {
+      background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
+    }
+
+    .skill-card.communication {
+      border-left: 4px solid #9c27b0;
+    }
+
+    .skill-card.communication .skill-header {
+      background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%);
+    }
+
+    .skill-card.analysis {
+      border-left: 4px solid #2196f3;
+    }
+
+    .skill-card.analysis .skill-header {
+      background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%);
+    }
+
+    .skill-card.technical {
+      border-left: 4px solid #607d8b;
+    }
+
+    .skill-card.technical .skill-header {
+      background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%);
+    }
+
+    /* Category badges in skill icon */
+    .skill-card.programming .skill-icon {
+      background: rgba(76, 175, 80, 0.2);
+    }
+
+    .skill-card.design .skill-icon {
+      background: rgba(233, 30, 99, 0.2);
+    }
+
+    .skill-card.management .skill-icon {
+      background: rgba(255, 152, 0, 0.2);
+    }
+
+    .skill-card.communication .skill-icon {
+      background: rgba(156, 39, 176, 0.2);
+    }
+
+    .skill-card.analysis .skill-icon {
+      background: rgba(33, 150, 243, 0.2);
+    }
+
+    .skill-card.technical .skill-icon {
+      background: rgba(96, 125, 139, 0.2);
+    }
+
     .skill-icon {
       width: 60px;
       height: 60px;
@@ -309,11 +488,160 @@ import { SkillDialogComponent } from './skill-dialog.component';
     .admin-note i {
       color: #ffd700;
     }
+
+    /* Filter Section Styles */
+    .filter-section {
+      margin-bottom: 24px;
+    }
+
+    .filter-card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+
+    .filters-container {
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .search-field {
+      flex: 2;
+      min-width: 200px;
+    }
+
+    .category-field,
+    .sort-field {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .clear-filters-btn {
+      margin-left: auto;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    .active-filters {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+    }
+
+    .filter-label {
+      font-weight: 500;
+      color: #666;
+      margin-right: 8px;
+    }
+
+    .filters-chips {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .results-count {
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+
+    /* Category Legend */
+    .category-legend {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+    }
+
+    .legend-label {
+      font-weight: 500;
+      color: #666;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .legend-item.programming .legend-color {
+      background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+    }
+
+    .legend-item.design .legend-color {
+      background: linear-gradient(135deg, #e91e63 0%, #f06292 100%);
+    }
+
+    .legend-item.management .legend-color {
+      background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
+    }
+
+    .legend-item.communication .legend-color {
+      background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%);
+    }
+
+    .legend-item.analysis .legend-color {
+      background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%);
+    }
+
+    .legend-item.technical .legend-color {
+      background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%);
+    }
+
+    @media (max-width: 768px) {
+      .filters-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .search-field,
+      .category-field,
+      .sort-field {
+        flex: none;
+        width: 100%;
+      }
+
+      .clear-filters-btn {
+        margin-left: 0;
+        align-self: center;
+      }
+    }
   `]
 })
 export class SkillsComponent implements OnInit {
   skills: Skill[] = [];
+  filteredSkills: Skill[] = [];
   displayedColumns: string[] = ['name', 'description', 'createdAt', 'actions'];
+  
+  // Filter properties
+  searchTerm: string = '';
+  selectedCategory: string = '';
+  sortBy: string = 'name';
+  skillCategories: string[] = [];
 
   constructor(
     private skillService: SkillService,
@@ -330,6 +658,8 @@ export class SkillsComponent implements OnInit {
     this.skillService.getSkills().subscribe({
       next: (skills) => {
         this.skills = skills || [];
+        this.extractCategories();
+        this.applyFilters();
         console.log('Skills loaded:', this.skills);
       },
       error: (error) => {
@@ -337,6 +667,141 @@ export class SkillsComponent implements OnInit {
         this.snackBar.open('Error loading skills', 'Close', { duration: 5000 });
       }
     });
+  }
+
+  extractCategories(): void {
+    // Extract unique categories from skill descriptions or create basic categories
+    const categories = new Set<string>();
+    
+    this.skills.forEach(skill => {
+      const category = this.getSkillCategory(skill);
+      switch (category) {
+        case 'programming':
+          categories.add('Programming');
+          break;
+        case 'design':
+          categories.add('Design');
+          break;
+        case 'management':
+          categories.add('Management');
+          break;
+        case 'communication':
+          categories.add('Communication');
+          break;
+        case 'analysis':
+          categories.add('Analysis');
+          break;
+        default:
+          categories.add('Technical');
+          break;
+      }
+    });
+    
+    this.skillCategories = Array.from(categories).sort();
+  }
+
+  applyFilters(): void {
+    let filtered = [...this.skills];
+
+    // Apply search filter
+    if (this.searchTerm) {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(skill => 
+        skill.name.toLowerCase().includes(term) || 
+        (skill.description && skill.description.toLowerCase().includes(term))
+      );
+    }
+
+    // Apply category filter
+    if (this.selectedCategory) {
+      filtered = filtered.filter(skill => {
+        const category = this.getSkillCategory(skill);
+        const categoryMap: { [key: string]: string } = {
+          'Programming': 'programming',
+          'Design': 'design',
+          'Management': 'management',
+          'Communication': 'communication',
+          'Analysis': 'analysis',
+          'Technical': 'technical'
+        };
+        
+        return categoryMap[this.selectedCategory] === category;
+      });
+    }
+
+    // Apply sorting
+    switch (this.sortBy) {
+      case 'name':
+        filtered.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case 'name-desc':
+        filtered.sort((a, b) => b.name.localeCompare(a.name));
+        break;
+      case 'date':
+        filtered.sort((a, b) => new Date(b.CreatedAt || 0).getTime() - new Date(a.CreatedAt || 0).getTime());
+        break;
+      case 'date-desc':
+        filtered.sort((a, b) => new Date(a.CreatedAt || 0).getTime() - new Date(b.CreatedAt || 0).getTime());
+        break;
+    }
+
+    this.filteredSkills = filtered;
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.selectedCategory = '';
+    this.sortBy = 'name';
+    this.applyFilters();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.applyFilters();
+  }
+
+  clearCategory(): void {
+    this.selectedCategory = '';
+    this.applyFilters();
+  }
+
+  hasActiveFilters(): boolean {
+    return !!(this.searchTerm || this.selectedCategory);
+  }
+
+  getSkillCategory(skill: Skill): string {
+    const name = skill.name.toLowerCase();
+    const desc = skill.description?.toLowerCase() || '';
+    
+    if (name.includes('programming') || name.includes('coding') || name.includes('development') || 
+        desc.includes('programming') || desc.includes('coding') || desc.includes('development') ||
+        name.includes('javascript') || name.includes('python') || name.includes('java') ||
+        name.includes('angular') || name.includes('react') || name.includes('node') ||
+        name.includes('typescript') || name.includes('html') || name.includes('css')) {
+      return 'programming';
+    } else if (name.includes('design') || name.includes('ui') || name.includes('ux') ||
+               desc.includes('design') || desc.includes('ui') || desc.includes('ux')) {
+      return 'design';
+    } else if (name.includes('management') || name.includes('leadership') ||
+               desc.includes('management') || desc.includes('leadership')) {
+      return 'management';
+    } else if (name.includes('communication') || name.includes('presentation') ||
+               desc.includes('communication') || desc.includes('presentation')) {
+      return 'communication';
+    } else if (name.includes('analysis') || name.includes('data') ||
+               desc.includes('analysis') || desc.includes('data')) {
+      return 'analysis';
+    } else {
+      return 'technical';
+    }
+  }
+
+  getSkillCategoryClass(skill: Skill): string {
+    return this.getSkillCategory(skill);
+  }
+
+  getSkillHeaderClass(skill: Skill): string {
+    return `header-${this.getSkillCategory(skill)}`;
   }
 
   openSkillDialog(skill?: Skill): void {
