@@ -1,0 +1,244 @@
+<div class="profile-container">
+  <div class="header">
+    <div class="header-content">
+      <div class="title-section">
+        <i class="fas fa-user header-icon"></i>
+        <h1>My Profile</h1>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Information Card -->
+  <div class="profile-section">
+    <mat-card class="user-info-card">
+      <mat-card-header>
+        <div class="user-avatar">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <mat-card-title>{{ currentUser?.name || 'User' }}</mat-card-title>
+        <mat-card-subtitle>{{ currentUser?.email || 'email@example.com' }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="user-stats">
+          <div class="stat-item">
+            <i class="fas fa-brain"></i>
+            <span>{{ userSkills.length }} Skills</span>
+          </div>
+          <div class="stat-item">
+            <i class="fas fa-chart-line"></i>
+            <span>{{ getAverageLevel() }} Avg Level</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Job Information Section -->
+  <div class="job-section">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Job Information</mat-card-title>
+        <button mat-raised-button color="primary" (click)="showJobSelection = true" *ngIf="!showJobSelection">
+          <i class="fas fa-briefcase"></i>
+          {{ currentUser?.jobId ? 'Change Job' : 'Select Job' }}
+        </button>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div *ngIf="currentUser?.jobId && !showJobSelection" class="current-job">
+          <div class="job-info">
+            <i class="fas fa-briefcase job-icon"></i>
+            <div>
+              <h3>{{ currentJobName || 'Loading job info...' }}</h3>
+              <p>{{ currentJobDescription || 'No description available' }}</p>
+            </div>
+          </div>
+        </div>
+        
+        <div *ngIf="!currentUser?.jobId && !showJobSelection" class="no-job">
+          <div class="no-job-message">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>No Job Assigned</h3>
+            <p>You need to select a job to see skill gap analysis and get personalized recommendations.</p>
+          </div>
+        </div>
+        
+        <!-- Job Selection Form -->
+        <div *ngIf="showJobSelection" class="job-selection-form">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Select Job</mat-label>
+            <mat-select [(value)]="selectedJobId">
+              <mat-option [value]="null">-- No Job --</mat-option>
+              <mat-option *ngFor="let job of availableJobs" [value]="job.ID">
+                {{ job.name }} - {{ job.description }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          
+          <div class="form-actions">
+            <button mat-raised-button color="primary" (click)="updateUserJob()" [disabled]="selectedJobId === undefined">
+              <i class="fas fa-save"></i>
+              Update Job
+            </button>
+            <button mat-button (click)="cancelJobSelection()">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- My Skills Section -->
+  <div class="skills-section">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>My Skills</mat-card-title>
+        <button mat-raised-button color="primary" (click)="showAddSkill = true" *ngIf="!showAddSkill">
+          <i class="fas fa-plus"></i>
+          Add Skill
+        </button>
+      </mat-card-header>
+      
+      <!-- Add New Skill Form -->
+      <div class="add-skill-form" *ngIf="showAddSkill">
+        <mat-card-content>
+          <h3>Add New Skill</h3>
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="skill-select">
+              <mat-label>Select Skill</mat-label>
+              <mat-select [(value)]="newSkillId">
+                <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                  {{ skill.name }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+            
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Skill Level</mat-label>
+              <mat-select [(value)]="newSkillLevel">
+                <mat-option [value]="1">1 - Beginner</mat-option>
+                <mat-option [value]="2">2 - Novice</mat-option>
+                <mat-option [value]="3">3 - Intermediate</mat-option>
+                <mat-option [value]="4">4 - Advanced</mat-option>
+                <mat-option [value]="5">5 - Expert</mat-option>
+              </mat-select>
+            </mat-form-field>
+            
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Interest Level</mat-label>
+              <mat-select [(value)]="newSkillInterest">
+                <mat-option [value]="1">1 - Low</mat-option>
+                <mat-option [value]="2">2 - Limited</mat-option>
+                <mat-option [value]="3">3 - Moderate</mat-option>
+                <mat-option [value]="4">4 - High</mat-option>
+                <mat-option [value]="5">5 - Very High</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          
+          <div class="form-actions">
+            <button mat-raised-button color="primary" (click)="addUserSkill()" [disabled]="!newSkillId">
+              <i class="fas fa-save"></i>
+              Add Skill
+            </button>
+            <button mat-button (click)="cancelAddSkill()">
+              Cancel
+            </button>
+          </div>
+        </mat-card-content>
+      </div>
+
+      <!-- Skills List -->
+      <mat-card-content>
+        <div *ngIf="userSkills.length > 0; else noSkills">
+          <div class="skills-grid">
+            <div *ngFor="let userSkill of userSkills" class="skill-item">
+              <div class="skill-header">
+                <div class="skill-name">
+                  <i class="{{ getSkillIcon(userSkill.skill?.name) }}"></i>
+                  {{ userSkill.skill?.name || 'Unknown Skill' }}
+                </div>
+                <div class="skill-actions">
+                  <button mat-icon-button color="primary" (click)="editUserSkill(userSkill)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="deleteUserSkill(userSkill)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Edit Mode -->
+              <div *ngIf="editingSkill === userSkill" class="edit-mode">
+                <div class="edit-form">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Skill Level</mat-label>
+                    <mat-select [(value)]="editLevel">
+                      <mat-option [value]="1">1 - Beginner</mat-option>
+                      <mat-option [value]="2">2 - Novice</mat-option>
+                      <mat-option [value]="3">3 - Intermediate</mat-option>
+                      <mat-option [value]="4">4 - Advanced</mat-option>
+                      <mat-option [value]="5">5 - Expert</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  
+                  <mat-form-field appearance="outline">
+                    <mat-label>Interest Level</mat-label>
+                    <mat-select [(value)]="editInterest">
+                      <mat-option [value]="1">1 - Low</mat-option>
+                      <mat-option [value]="2">2 - Limited</mat-option>
+                      <mat-option [value]="3">3 - Moderate</mat-option>
+                      <mat-option [value]="4">4 - High</mat-option>
+                      <mat-option [value]="5">5 - Very High</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  
+                  <div class="edit-actions">
+                    <button mat-button color="primary" (click)="saveEditedSkill()">
+                      <i class="fas fa-save"></i> Save
+                    </button>
+                    <button mat-button (click)="cancelEdit()">
+                      <i class="fas fa-times"></i> Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- View Mode -->
+              <div *ngIf="editingSkill !== userSkill">
+                <div class="skill-level">
+                  <span class="level-badge level-{{ userSkill.level }}">
+                    Level {{ userSkill.level }}
+                  </span>
+                  <span class="level-name">{{ getLevelName(userSkill.level) }}</span>
+                </div>
+                
+                <div class="skill-interest">
+                  <span class="interest-badge interest-{{ userSkill.interest }}">
+                    Interest {{ userSkill.interest }}
+                  </span>
+                  <span class="interest-name">{{ getInterestName(userSkill.interest) }}</span>
+                </div>
+                
+                <div class="skill-progress">
+                  <div class="progress-bar">
+                    <div class="progress-fill" [style.width.%]="(userSkill.level / 5) * 100"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noSkills>
+          <div class="no-skills">
+            <i class="fas fa-brain"></i>
+            <h3>No skills added yet</h3>
+            <p>Add your first skill to get started!</p>
+          </div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

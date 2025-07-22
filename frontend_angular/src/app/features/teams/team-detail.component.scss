@@ -1,0 +1,75 @@
+.team-detail-container {
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  margin: 0 0 0 10px;
+}
+
+.team-info,
+.members-section,
+.skills-section {
+  margin-bottom: 20px;
+}
+
+.members-table,
+.skills-table {
+  width: 100%;
+}
+
+.no-data {
+  text-align: center;
+  padding: 30px;
+  color: #666;
+}
+
+.no-data i {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 15px;
+  display: block;
+}
+
+.loading {
+  text-align: center;
+  padding: 50px;
+  color: #666;
+}
+
+.level-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: white;
+}
+
+.level-1 { background: #6c757d; }
+.level-2 { background: #17a2b8; }
+.level-3 { background: #ffc107; color: #333; }
+.level-4 { background: #fd7e14; }
+.level-5 { background: #dc3545; }
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.status-sufficient {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-insufficient {
+  background: #f8d7da;
+  color: #721c24;
+}

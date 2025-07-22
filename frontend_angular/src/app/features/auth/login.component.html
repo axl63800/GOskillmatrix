@@ -1,0 +1,56 @@
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <h1 class="login-title">Skill Matrix Login</h1>
+    </div>
+    
+    <div class="login-content">
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <div class="form-field">
+          <label for="email">Email</label>
+          <input 
+            id="email"
+            type="email" 
+            formControlName="email" 
+            required
+            class="form-control"
+            [class.error]="loginForm.get('email')?.hasError('required') || loginForm.get('email')?.hasError('email')">
+          <div class="error-message" *ngIf="loginForm.get('email')?.hasError('required')">
+            Email is required
+          </div>
+          <div class="error-message" *ngIf="loginForm.get('email')?.hasError('email')">
+            Please enter a valid email
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="password">Password</label>
+          <input 
+            id="password"
+            type="password" 
+            formControlName="password" 
+            required
+            class="form-control"
+            [class.error]="loginForm.get('password')?.hasError('required')">
+          <div class="error-message" *ngIf="loginForm.get('password')?.hasError('required')">
+            Password is required
+          </div>
+        </div>
+
+        <div class="login-actions">
+          <button 
+            type="submit"
+            [disabled]="loginForm.invalid || isLoading"
+            class="btn btn-primary full-width">
+            <i class="fas fa-spinner fa-spin" *ngIf="isLoading"></i>
+            <span *ngIf="!isLoading">Login</span>
+          </button>
+        </div>
+      </form>
+      
+      <div class="register-link">
+        <p>Don't have an account? <a [routerLink]="['/register']">Create one</a></p>
+      </div>
+    </div>
+  </div>
+</div>

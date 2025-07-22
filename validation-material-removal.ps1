@@ -42,10 +42,10 @@ foreach ($component in $componentsToCheck.GetEnumerator()) {
         }
         
         if ($foundMaterialImports.Count -eq 0) {
-            $improvements += "✅ $componentName: Tous les imports Material supprimés"
+            $improvements += "✅ ${componentName}: Tous les imports Material supprimés"
         } else {
             foreach ($import in $foundMaterialImports) {
-                $issues += "❌ $componentName: Contient encore $import"
+                $issues += "❌ ${componentName}: Contient encore $import"
             }
         }
         
@@ -70,18 +70,18 @@ foreach ($component in $componentsToCheck.GetEnumerator()) {
         }
         
         if ($foundMaterialElements.Count -eq 0) {
-            $improvements += "✅ $componentName: Tous les éléments Material supprimés du template"
+            $improvements += "✅ ${componentName}: Tous les éléments Material supprimés du template"
         } else {
             foreach ($element in $foundMaterialElements) {
-                $issues += "❌ $componentName: Contient encore <$element>"
+                $issues += "❌ ${componentName}: Contient encore <$element>"
             }
         }
         
         # Vérifier la présence d'icônes Font Awesome
         if ($content -match "fas fa-") {
-            $improvements += "✅ $componentName: Utilise Font Awesome"
+            $improvements += "✅ ${componentName}: Utilise Font Awesome"
         } else {
-            $issues += "❌ $componentName: N'utilise pas Font Awesome"
+            $issues += "❌ ${componentName}: N'utilise pas Font Awesome"
         }
         
         # Vérifier l'utilisation des classes CSS globales
@@ -95,9 +95,9 @@ foreach ($component in $componentsToCheck.GetEnumerator()) {
         }
         
         if ($foundGlobalClasses -ge 3) {
-            $improvements += "✅ $componentName: Utilise les classes CSS globales"
+            $improvements += "✅ ${componentName}: Utilise les classes CSS globales"
         } else {
-            $issues += "❌ $componentName: Utilise peu de classes CSS globales"
+            $issues += "❌ ${componentName}: Utilise peu de classes CSS globales"
         }
         
     } else {

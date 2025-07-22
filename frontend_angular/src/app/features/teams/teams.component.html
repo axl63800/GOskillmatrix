@@ -1,0 +1,118 @@
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-section">
+        <i class="fas fa-users header-icon"></i>
+        <h1 class="page-title">Teams Management</h1>
+        <div class="count-badge teams-badge">{{ teams.length }} teams</div>
+      </div>
+      <button (click)="openTeamDialog()" class="action-button primary" *ngIf="permissionService.canManageTeams()">
+        <i class="fas fa-plus"></i>
+        Add Team
+      </button>
+    </div>
+    <div class="admin-note" *ngIf="!permissionService.canManageTeams()">
+      <i class="fas fa-info-circle"></i>
+      <span>Note: You need ADMIN, SKILL_MANAGER, or TEAM_MANAGER role to manage teams. Contact your administrator for access.</span>
+    </div>
+  </div>
+
+  <div class="teams-grid responsive-grid grid-3-cols">
+    <div *ngFor="let team of teams" class="team-card modern-card" (click)="viewTeamDetails(team.ID)">
+      <div class="team-header">
+        <div class="team-avatar">
+          <i class="{{ getTeamIcon(team.name) }}"></i>
+        </div>
+        <div class="team-info">
+          <h3>{{ team.name }}</h3>
+          <p class="team-description">{{ team.description }}</p>
+        </div>
+      </div>
+      
+      <div class="card-content team-content">
+        <div class="team-stats">
+          <div class="stat-item">
+            <i class="fas fa-user-friends"></i>
+            <span>{{ team.members?.length || 0 }} members</span>
+          </div>
+          <div class="stat-item">
+            <i class="fas fa-brain"></i>
+            <span>{{ getTeamSkillGaps(team.ID).length || 0 }} skills</span>
+          </div>
+          <div class="stat-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>{{ getFormattedDate(team.CreatedAt) }}</span>
+          </div>
+        </div>
+        
+        <div class="members-preview" *ngIf="team.members && team.members.length > 0">
+          <div class="members-avatars">
+            <div 
+              class="member-avatar" 
+              *ngFor="let member of team.members.slice(0, 3); let i = index"
+              [style.z-index]="10 - i"
+              [title]="member.name">
+              {{ getInitials(member.name) }}
+            </div>
+            <div class="more-members" *ngIf="team.members.length > 3">
+              +{{ team.members.length - 3 }}
+            </div>
+          </div>
+        </div>
+        
+        <div class="skills-preview" *ngIf="getTeamSkillGaps(team.ID).length > 0">
+          <h4 class="skills-title">
+            <i class="fas fa-cogs"></i>
+            Required Skills
+          </h4>
+          <div class="skills-list">
+            <div 
+              class="skill-item" 
+              *ngFor="let skillGap of getTeamSkillGaps(team.ID).slice(0, 3)"
+              [title]="getSkillGapTooltip(skillGap)">
+              <div class="skill-info">
+                <span class="skill-name">{{ skillGap.skillName || 'Unknown Skill' }}</span>
+                <div class="skill-requirements">
+                  <span class="level-badge level-{{ skillGap.required }}">
+                    Level {{ skillGap.required }}
+                  </span>
+                  <span class="count-badge" [class]="getResourcesBadgeClass(skillGap)">
+                    {{ skillGap.currentCount }}/{{ skillGap.requiredCount }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="more-skills" *ngIf="getTeamSkillGaps(team.ID).length > 3">
+              +{{ getTeamSkillGaps(team.ID).length - 3 }} more skills
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card-actions team-actions">
+        <button (click)="editTeam(team, $event)" *ngIf="permissionService.canManageTeams()" class="action-button primary">
+          <i class="fas fa-edit"></i>
+          Edit
+        </button>
+        <button (click)="viewTeamDetails(team.ID, $event)" class="action-button secondary">
+          <i class="fas fa-eye"></i>
+          View
+        </button>
+        <button (click)="deleteTeam(team, $event)" *ngIf="permissionService.canManageTeams()" class="action-button danger">
+          <i class="fas fa-trash"></i>
+          Delete
+        </button>
+      </div>
+    </div>
+    
+    <div *ngIf="teams.length === 0" class="no-data">
+      <i class="fas fa-users-slash no-data-icon"></i>
+      <h3>No teams yet</h3>
+      <p>Create your first team to get started!</p>
+      <button (click)="openTeamDialog()" class="action-button primary">
+        <i class="fas fa-plus"></i>
+        Create First Team
+      </button>
+    </div>
+  </div>
+</div>

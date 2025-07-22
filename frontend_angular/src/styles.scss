@@ -1,10 +1,10 @@
+/* Styles communs optimisés */
+@use 'app/shared/styles/common.scss';
+
 /* Font Awesome */
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
-/* Styles communs optimisés */
-@import 'app/shared/styles/common.scss';
-
-/* Material Theme */
+/* Global styles optimisés pour Skills, Teams, Skill Gap */
 html, body { height: 100%; }
 body { 
   margin: 0; 
@@ -12,33 +12,89 @@ body {
   background-color: #fafafa;
 }
 
-/* Global styles */
-.mat-toolbar {
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
+/* Skill card category styles - global pour éviter duplication */
+.skill-card.programming { border-left: 4px solid #4caf50; }
+.skill-card.programming .skill-header { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); }
+.skill-card.design { border-left: 4px solid #e91e63; }
+.skill-card.design .skill-header { background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); }
+.skill-card.management { border-left: 4px solid #ff9800; }
+.skill-card.management .skill-header { background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%); }
+.skill-card.communication { border-left: 4px solid #9c27b0; }
+.skill-card.communication .skill-header { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); }
+.skill-card.analysis { border-left: 4px solid #2196f3; }
+.skill-card.analysis .skill-header { background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%); }
+.skill-card.technical { border-left: 4px solid #607d8b; }
+.skill-card.technical .skill-header { background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%); }
 
-.mat-card {
-  margin: 16px;
-}
-
-.main-content {
-  padding: 20px;
-  min-height: calc(100vh - 64px);
-}
-
-.loading-spinner {
+/* Global card styles */
+.skill-icon, .team-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
   display: flex;
-  justify-content: center;
   align-items: center;
-  height: 200px;
+  justify-content: center;
+  margin-right: 15px;
+  backdrop-filter: blur(10px);
 }
 
-.error-message {
-  color: #f44336;
-  margin: 16px;
+.skill-icon i, .team-avatar i { font-size: 2rem; color: white; }
+
+/* Filter chip styles globaux */
+.filter-chip {
+  background: #e3f2fd;
+  color: #1976d2;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.success-message {
-  color: #4caf50;
-  margin: 16px;
+.filters-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
+
+/* Legend styles globaux */
+.category-legend {
+  margin-top: 15px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.legend-label {
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.legend-item.programming .legend-color { background: #4caf50; }
+.legend-item.design .legend-color { background: #e91e63; }
+.legend-item.management .legend-color { background: #ff9800; }
+.legend-item.communication .legend-color { background: #9c27b0; }
+.legend-item.analysis .legend-color { background: #2196f3; }
+.legend-item.technical .legend-color { background: #607d8b; }

@@ -1,0 +1,218 @@
+<div class="jobs-container">
+  <div class="header">
+    <div class="header-content">
+      <div class="title-section">
+        <i class="fas fa-briefcase header-icon"></i>
+        <h1>Jobs Management</h1>
+      </div>
+      <div class="header-actions">
+        <button mat-raised-button color="primary" (click)="startCreateJob()" 
+                *ngIf="!showCreateForm && canManageJobs()">
+          <i class="fas fa-plus"></i>
+          Create Job
+        </button>
+      </div>
+    </div>
+    <div class="admin-note" *ngIf="!canManageJobs()">
+      <i class="fas fa-info-circle"></i>
+      <span>Note: You need ADMIN or SKILL_MANAGER role to create, edit, or delete jobs. Contact your administrator for access.</span>
+    </div>
+    <div class="admin-note" *ngIf="canManageJobs()">
+      <i class="fas fa-info-circle"></i>
+      <span>Note: You have permission to manage jobs. Test credentials: test&#64;example.com / password123</span>
+    </div>
+  </div>
+
+  <!-- Create Job Form -->
+  <div class="create-job-section" *ngIf="showCreateForm">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>{{ editingJob ? 'Edit Job' : 'Create New Job' }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="form-container">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Job Name</mat-label>
+            <input matInput [(ngModel)]="newJob.name" placeholder="Enter job name">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Job Description</mat-label>
+            <textarea matInput [(ngModel)]="newJob.description" placeholder="Enter job description" rows="3"></textarea>
+          </mat-form-field>
+
+          <div class="skills-section">
+            <h3>Required Skills</h3>
+            <div class="skill-form" *ngIf="showAddSkill">
+              <mat-form-field appearance="outline">
+                <mat-label>Select Skill</mat-label>
+                <mat-select [(value)]="newSkillId">
+                  <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                    {{ skill.name }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Minimum Level</mat-label>
+                <mat-select [(value)]="newSkillLevel">
+                  <mat-option [value]="1">1 - Beginner</mat-option>
+                  <mat-option [value]="2">2 - Novice</mat-option>
+                  <mat-option [value]="3">3 - Intermediate</mat-option>
+                  <mat-option [value]="4">4 - Advanced</mat-option>
+                  <mat-option [value]="5">5 - Expert</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Seniority</mat-label>
+                <mat-select [(value)]="newSkillSeniority">
+                  <mat-option value="Junior">Junior</mat-option>
+                  <mat-option value="Mid">Mid</mat-option>
+                  <mat-option value="Senior">Senior</mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <div class="skill-actions">
+                <button mat-raised-button color="primary" (click)="addSkillToJob()" [disabled]="!newSkillId">
+                  <i class="fas fa-plus"></i>
+                  Add Skill
+                </button>
+                <button mat-button (click)="cancelAddSkill()">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <button mat-raised-button color="accent" (click)="showAddSkill = true" *ngIf="!showAddSkill">
+              <i class="fas fa-plus"></i>
+              Add Skill Requirement
+            </button>
+
+            <div class="skills-list" *ngIf="newJobSkills.length > 0">
+              <div class="skill-item" *ngFor="let jobSkill of newJobSkills; let i = index">
+                <!-- View Mode -->
+                <div *ngIf="editingSkillIndex !== i" class="skill-info">
+                  <span class="skill-name">{{ getSkillName(jobSkill.skillId) }}</span>
+                  <span class="skill-level">Level {{ jobSkill.minLevel }}+ ({{ jobSkill.seniority }})</span>
+                </div>
+                <div *ngIf="editingSkillIndex !== i" class="skill-actions">
+                  <button mat-icon-button color="primary" (click)="editSkillInJob(i)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="removeSkillFromJob(i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+
+                <!-- Edit Mode -->
+                <div *ngIf="editingSkillIndex === i" class="skill-edit-form">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Skill</mat-label>
+                    <mat-select [(value)]="jobSkill.skillId">
+                      <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                        {{ skill.name }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Minimum Level</mat-label>
+                    <mat-select [(value)]="jobSkill.minLevel">
+                      <mat-option [value]="1">1 - Beginner</mat-option>
+                      <mat-option [value]="2">2 - Novice</mat-option>
+                      <mat-option [value]="3">3 - Intermediate</mat-option>
+                      <mat-option [value]="4">4 - Advanced</mat-option>
+                      <mat-option [value]="5">5 - Expert</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Seniority</mat-label>
+                    <mat-select [(value)]="jobSkill.seniority">
+                      <mat-option value="Junior">Junior</mat-option>
+                      <mat-option value="Mid">Mid</mat-option>
+                      <mat-option value="Senior">Senior</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <div class="skill-edit-actions">
+                    <button mat-icon-button color="primary" (click)="saveSkillEdit(i)">
+                      <i class="fas fa-check"></i>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="cancelSkillEdit()">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button mat-raised-button color="primary" (click)="editingJob ? updateJob() : createJob()" [disabled]="!newJob.name">
+              <i class="fas fa-save"></i>
+              {{ editingJob ? 'Update Job' : 'Create Job' }}
+            </button>
+            <button mat-button (click)="cancelCreateJob()">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Jobs List -->
+  <div class="jobs-list">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Existing Jobs</mat-card-title>
+        <div class="jobs-count-badge">{{ jobs.length }} jobs</div>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="jobs.length > 0; else noJobs">
+          <div class="jobs-grid">
+            <div class="job-item" *ngFor="let job of jobs">
+              <div class="job-header">
+                <div class="job-title">
+                  <i class="fas fa-briefcase"></i>
+                  {{ job.name }}
+                </div>
+                <div class="job-actions" *ngIf="canManageJobs()">
+                  <button mat-icon-button color="primary" (click)="editJob(job)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="deleteJob(job)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+              
+              <div class="job-description">
+                {{ job.description || 'No description' }}
+              </div>
+              
+              <div class="job-skills" *ngIf="job.skills && job.skills.length > 0">
+                <h4>Required Skills:</h4>
+                <div class="skill-tags">
+                  <span class="skill-tag" *ngFor="let jobSkill of job.skills">
+                    {{ jobSkill.skill?.name }} ({{ jobSkill.minLevel }}+)
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noJobs>
+          <div class="no-jobs">
+            <i class="fas fa-briefcase"></i>
+            <p>No jobs found</p>
+            <small>Create your first job to get started</small>
+          </div>
+        </ng-template>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

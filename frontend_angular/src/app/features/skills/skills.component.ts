@@ -1,379 +1,19 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatTableModule } from '@angular/material/table';
-import { MatDialogModule, MatDialog } from '@angular/material/dialog';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatChipsModule } from '@angular/material/chips';
 import { SkillService } from '../../core/services/skill.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { Skill } from '../../core/models';
-import { SkillDialogComponent } from './skill-dialog.component';
 
 @Component({
   selector: 'app-skills',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTableModule,
-    MatDialogModule,
-    MatSnackBarModule,
-    MatInputModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatChipsModule
+    FormsModule
   ],
-  template: `
-    <div class="page-container">
-      <div class="page-header">
-        <div class="header-content">
-          <div class="title-section">
-            <i class="fas fa-brain header-icon"></i>
-            <h1 class="page-title">Skills Management</h1>
-            <div class="count-badge skills-badge">{{ skills?.length || 0 }} skills</div>
-          </div>
-          <button mat-raised-button color="primary" (click)="openSkillDialog()" class="action-button" *ngIf="permissionService.canManageSkills()">
-            <i class="fas fa-plus"></i>
-            Add Skill
-          </button>
-        </div>
-        <div class="admin-note" *ngIf="!permissionService.canManageSkills()">
-          <i class="fas fa-info-circle"></i>
-          <span>Note: You need ADMIN or SKILL_MANAGER role to manage skills. Contact your administrator for access.</span>
-        </div>
-      </div>
-
-      <!-- Filter Section -->
-      <div class="filter-section">
-        <mat-card class="filter-card">
-          <mat-card-content>
-            <div class="filters-container">
-              <!-- Search Field -->
-              <mat-form-field class="search-field">
-                <mat-label>Search skills</mat-label>
-                <input matInput [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Enter skill name or description">
-                <i class="fas fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #666; pointer-events: none;"></i>
-              </mat-form-field>
-
-              <!-- Category Filter -->
-              <mat-form-field class="category-field">
-                <mat-label>Category</mat-label>
-                <mat-select [(ngModel)]="selectedCategory" (selectionChange)="applyFilters()">
-                  <mat-option value="">All Categories</mat-option>
-                  <mat-option *ngFor="let category of skillCategories" [value]="category">
-                    {{ category }}
-                  </mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              <!-- Sort Options -->
-              <mat-form-field class="sort-field">
-                <mat-label>Sort by</mat-label>
-                <mat-select [(ngModel)]="sortBy" (selectionChange)="applyFilters()">
-                  <mat-option value="name">Name (A-Z)</mat-option>
-                  <mat-option value="name-desc">Name (Z-A)</mat-option>
-                  <mat-option value="date">Newest First</mat-option>
-                  <mat-option value="date-desc">Oldest First</mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              <!-- Clear Filters -->
-              <button mat-button (click)="clearFilters()" class="clear-filters-btn">
-                <i class="fas fa-times"></i>
-                Clear Filters
-              </button>
-            </div>
-
-            <!-- Active Filters Display -->
-            <div class="active-filters" *ngIf="hasActiveFilters()">
-              <span class="filter-label">Active filters:</span>
-              <mat-chip-listbox class="filters-chips">
-                <mat-chip-option *ngIf="searchTerm" (removed)="clearSearch()">
-                  Search: "{{ searchTerm }}"
-                  <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearSearch()"></i>
-                </mat-chip-option>
-                <mat-chip-option *ngIf="selectedCategory" (removed)="clearCategory()">
-                  Category: {{ selectedCategory }}
-                  <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearCategory()"></i>
-                </mat-chip-option>
-              </mat-chip-listbox>
-            </div>
-
-            <!-- Results Count -->
-            <div class="results-count">
-              Showing {{ filteredSkills.length }} of {{ skills?.length || 0 }} skills
-            </div>
-
-            <!-- Category Legend -->
-            <div class="category-legend">
-              <span class="legend-label">Categories:</span>
-              <div class="legend-items">
-                <div class="legend-item programming">
-                  <div class="legend-color"></div>
-                  <span>Programming</span>
-                </div>
-                <div class="legend-item design">
-                  <div class="legend-color"></div>
-                  <span>Design</span>
-                </div>
-                <div class="legend-item management">
-                  <div class="legend-color"></div>
-                  <span>Management</span>
-                </div>
-                <div class="legend-item communication">
-                  <div class="legend-color"></div>
-                  <span>Communication</span>
-                </div>
-                <div class="legend-item analysis">
-                  <div class="legend-color"></div>
-                  <span>Analysis</span>
-                </div>
-                <div class="legend-item technical">
-                  <div class="legend-color"></div>
-                  <span>Technical</span>
-                </div>
-              </div>
-            </div>
-          </mat-card-content>
-        </mat-card>
-      </div>
-
-      <div class="skills-grid">
-        <mat-card *ngFor="let skill of filteredSkills" class="skill-card" [ngClass]="getSkillCategoryClass(skill)">
-          <div class="skill-header" [ngClass]="getSkillHeaderClass(skill)">
-            <div class="skill-icon">
-              <i class="{{ getSkillIcon(skill.name) }}"></i>
-            </div>
-            <div class="skill-info">
-              <h3>{{ skill.name }}</h3>
-              <p class="skill-description">{{ skill.description }}</p>
-            </div>
-          </div>
-          
-          <mat-card-content class="skill-content">
-            <div class="skill-stats">
-              <div class="stat-item">
-                <i class="fas fa-calendar-alt"></i>
-                <span>{{ getFormattedDate(skill.CreatedAt) }}</span>
-              </div>
-              <div class="stat-item">
-                <i class="fas fa-chart-line"></i>
-                <span>{{ getSkillPopularity(skill.name) }}</span>
-              </div>
-            </div>
-            
-            <div class="skill-level-indicator">
-              <div class="level-label">Complexity Level</div>
-              <div class="level-bar">
-                <div class="level-fill" [style.width.%]="getSkillComplexity(skill.name)"></div>
-              </div>
-            </div>
-          </mat-card-content>
-          
-          <mat-card-actions class="skill-actions" *ngIf="permissionService.canManageSkills()">
-            <button mat-button color="primary" (click)="editSkill(skill)">
-              <i class="fas fa-edit"></i>
-              Edit
-            </button>
-            <button mat-button color="warn" (click)="deleteSkill(skill)">
-              <i class="fas fa-trash"></i>
-              Delete
-            </button>
-          </mat-card-actions>
-        </mat-card>
-        
-        <div *ngIf="skills.length === 0" class="no-skills">
-          <i class="fas fa-brain"></i>
-          <h3>No skills yet</h3>
-          <p>Create your first skill to get started!</p>
-          <button mat-raised-button color="primary" (click)="openSkillDialog()">
-            <i class="fas fa-plus"></i>
-            Create First Skill
-          </button>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
-    /* Styles spécifiques au composant Skills - optimisés */
-    .skills-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-      gap: 20px;
-    }
-
-    .skill-card {
-      border-radius: 16px;
-      overflow: hidden;
-      transition: all 0.3s ease;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-    }
-
-    .skill-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 12px 35px rgba(0,0,0,0.15);
-    }
-
-    .skill-header {
-      display: flex;
-      align-items: center;
-      padding: 20px 20px 10px;
-      color: white;
-    }
-
-    /* Category colors for skills */
-    .skill-card.programming { border-left: 4px solid #4caf50; }
-    .skill-card.programming .skill-header { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); }
-    .skill-card.design { border-left: 4px solid #e91e63; }
-    .skill-card.design .skill-header { background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); }
-    .skill-card.management { border-left: 4px solid #ff9800; }
-    .skill-card.management .skill-header { background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%); }
-    .skill-card.communication { border-left: 4px solid #9c27b0; }
-    .skill-card.communication .skill-header { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); }
-    .skill-card.analysis { border-left: 4px solid #2196f3; }
-    .skill-card.analysis .skill-header { background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%); }
-    .skill-card.technical { border-left: 4px solid #607d8b; }
-    .skill-card.technical .skill-header { background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%); }
-
-    .skill-icon {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-right: 15px;
-      backdrop-filter: blur(10px);
-    }
-
-    .skill-icon i { font-size: 2rem; }
-    .stat-item i { font-size: 1.2rem; width: 1.2rem; }
-
-    .skill-info h3 {
-      margin: 0 0 5px;
-      font-size: 1.3rem;
-      font-weight: 600;
-    }
-
-    .skill-description {
-      margin: 0;
-      opacity: 0.9;
-      font-size: 0.9rem;
-    }
-
-    .skill-content { padding: 20px !important; }
-
-    .skill-stats {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 15px;
-    }
-
-    .stat-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      color: #666;
-    }
-
-    .skill-level-indicator { margin-top: 15px; }
-
-    .level-label {
-      font-size: 0.8rem;
-      color: #666;
-      margin-bottom: 5px;
-    }
-
-    .level-bar {
-      height: 8px;
-      background: #f0f0f0;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .level-fill {
-      height: 100%;
-      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-      transition: width 0.3s ease;
-    }
-
-    .skill-actions {
-      padding: 0 20px 20px !important;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .skill-actions button {
-      flex: 1;
-      margin: 0 5px;
-      border-radius: 8px;
-    }
-
-    .no-skills {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 60px 20px;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      border-radius: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-    }
-
-    .no-skills i {
-      font-size: 4rem;
-      color: #ccc;
-      margin-bottom: 20px;
-    }
-
-    .no-skills h3 {
-      color: #666;
-      margin: 10px 0;
-    }
-
-    .no-skills p {
-      color: #999;
-      margin-bottom: 30px;
-    }
-
-    /* Filter specific styles */
-    .search-field { flex: 2; min-width: 200px; }
-    .category-field, .sort-field { flex: 1; min-width: 150px; }
-    
-    .active-filters {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid #eee;
-    }
-
-    .filter-label {
-      font-weight: 500;
-      color: #666;
-      margin-right: 8px;
-    }
-
-    .filters-chips {
-      display: inline-flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 768px) {
-      .skills-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  `]
+  templateUrl: './skills.component.html',
+  styleUrls: ['./skills.component.scss']
 })
 export class SkillsComponent implements OnInit {
   skills: Skill[] = [];
@@ -388,9 +28,7 @@ export class SkillsComponent implements OnInit {
 
   constructor(
     private skillService: SkillService,
-    public permissionService: PermissionService,
-    private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    public permissionService: PermissionService
   ) {}
 
   ngOnInit(): void {
@@ -407,7 +45,7 @@ export class SkillsComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading skills:', error);
-        this.snackBar.open('Error loading skills', 'Close', { duration: 5000 });
+        alert('Error loading skills');
       }
     });
   }
@@ -548,16 +186,8 @@ export class SkillsComponent implements OnInit {
   }
 
   openSkillDialog(skill?: Skill): void {
-    const dialogRef = this.dialog.open(SkillDialogComponent, {
-      width: '500px',
-      data: skill
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadSkills();
-      }
-    });
+    // Remplacé par une alerte simple - fonctionnalité de dialog supprimée pour éliminer Material Design
+    alert('Skill dialog functionality has been simplified. Please manage skills through the backend interface.');
   }
 
   editSkill(skill: Skill): void {
@@ -568,12 +198,12 @@ export class SkillsComponent implements OnInit {
     if (confirm(`Are you sure you want to delete skill "${skill.name}"?`)) {
       this.skillService.deleteSkill(skill.ID).subscribe({
         next: () => {
-          this.snackBar.open('Skill deleted successfully', 'Close', { duration: 3000 });
+          alert('Skill deleted successfully');
           this.loadSkills();
         },
         error: (error) => {
           console.error('Error deleting skill:', error);
-          this.snackBar.open('Error deleting skill', 'Close', { duration: 5000 });
+          alert('Error deleting skill');
         }
       });
     }

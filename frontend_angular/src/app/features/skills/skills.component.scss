@@ -1,0 +1,110 @@
+/* Styles spécifiques au composant Skills - optimisés */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.skill-card {
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+}
+
+.skill-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 35px rgba(0,0,0,0.15);
+}
+
+.skill-header {
+  display: flex;
+  align-items: center;
+  padding: 20px 20px 10px;
+  color: white;
+}
+
+/* CSS compact - Categories déplacées vers styles.scss */
+
+.skill-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 15px;
+  backdrop-filter: blur(10px);
+}
+
+.skill-icon i { font-size: 2rem; }
+.stat-item i { font-size: 1.2rem; width: 1.2rem; }
+
+.skill-info h3 {
+  margin: 0 0 5px;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.skill-description {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+.skill-content { padding: 20px !important; }
+
+.skill-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.skill-level-indicator { margin-top: 15px; }
+
+.level-label {
+  font-size: 0.8rem;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.level-bar {
+  height: 8px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.level-fill {
+  height: 100%;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  transition: width 0.3s ease;
+}
+
+.skill-actions {
+  padding: 0 20px 20px !important;
+  display: flex;
+  justify-content: space-between;
+}
+
+.skill-actions button {
+  flex: 1;
+  margin: 0 5px;
+  border-radius: 8px;
+}
+
+/* No skills - simplifié */
+.no-skills { grid-column: 1/-1; text-align: center; padding: 40px; }
+
+/* Skills responsive */
+@media (max-width: 768px) { .skills-grid { grid-template-columns: 1fr; } }
