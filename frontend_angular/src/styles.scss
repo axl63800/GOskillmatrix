@@ -26,6 +26,20 @@ body {
 .skill-card.technical { border-left: 4px solid #607d8b; }
 .skill-card.technical .skill-header { background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%); }
 
+/* Job card department styles - matching skills categories */
+.job-card.engineering { border-left: 4px solid #4caf50; }
+.job-card.engineering .job-header { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); }
+.job-card.design { border-left: 4px solid #e91e63; }
+.job-card.design .job-header { background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); }
+.job-card.management { border-left: 4px solid #ff9800; }
+.job-card.management .job-header { background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%); }
+.job-card.sales { border-left: 4px solid #9c27b0; }
+.job-card.sales .job-header { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); }
+.job-card.marketing { border-left: 4px solid #2196f3; }
+.job-card.marketing .job-header { background: linear-gradient(135deg, #2196f3 0%, #64b5f6 100%); }
+.job-card.operations { border-left: 4px solid #607d8b; }
+.job-card.operations .job-header { background: linear-gradient(135deg, #607d8b 0%, #90a4ae 100%); }
+
 /* Global card styles */
 .skill-icon, .team-avatar {
   width: 60px;
@@ -98,3 +112,9 @@ body {
 .legend-item.communication .legend-color { background: #9c27b0; }
 .legend-item.analysis .legend-color { background: #2196f3; }
 .legend-item.technical .legend-color { background: #607d8b; }
+
+/* Job department legend colors */
+.legend-item.engineering .legend-color { background: #4caf50; }
+.legend-item.sales .legend-color { background: #9c27b0; }
+.legend-item.marketing .legend-color { background: #2196f3; }
+.legend-item.operations .legend-color { background: #607d8b; }

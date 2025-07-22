@@ -26,6 +26,14 @@ export class SkillsComponent implements OnInit {
   sortBy: string = 'name';
   skillCategories: string[] = [];
 
+  // Edit form properties
+  editingSkill: Skill | null = null;
+  showAddForm: boolean = false;
+  newSkill: Partial<Skill> = {
+    name: '',
+    description: ''
+  };
+
   constructor(
     private skillService: SkillService,
     public permissionService: PermissionService
@@ -186,12 +194,56 @@ export class SkillsComponent implements OnInit {
   }
 
   openSkillDialog(skill?: Skill): void {
-    // Remplacé par une alerte simple - fonctionnalité de dialog supprimée pour éliminer Material Design
-    alert('Skill dialog functionality has been simplified. Please manage skills through the backend interface.');
+    if (skill) {
+      this.editingSkill = { ...skill };
+    } else {
+      this.showAddForm = true;
+      this.newSkill = { name: '', description: '' };
+    }
   }
 
   editSkill(skill: Skill): void {
-    this.openSkillDialog(skill);
+    this.editingSkill = { ...skill };
+  }
+
+  cancelEdit(): void {
+    this.editingSkill = null;
+    this.showAddForm = false;
+    this.newSkill = { name: '', description: '' };
+  }
+
+  saveSkill(): void {
+    if (this.editingSkill) {
+      // Update existing skill
+      this.skillService.updateSkill(this.editingSkill.ID, this.editingSkill).subscribe({
+        next: () => {
+          alert('Skill updated successfully');
+          this.editingSkill = null;
+          this.loadSkills();
+        },
+        error: (error) => {
+          console.error('Error updating skill:', error);
+          alert('Error updating skill');
+        }
+      });
+    }
+  }
+
+  addSkill(): void {
+    if (this.newSkill.name && this.newSkill.name.trim()) {
+      this.skillService.createSkill(this.newSkill as Skill).subscribe({
+        next: () => {
+          alert('Skill added successfully');
+          this.showAddForm = false;
+          this.newSkill = { name: '', description: '' };
+          this.loadSkills();
+        },
+        error: (error) => {
+          console.error('Error adding skill:', error);
+          alert('Error adding skill');
+        }
+      });
+    }
   }
 
   deleteSkill(skill: Skill): void {

@@ -1,218 +1,387 @@
-<div class="jobs-container">
-  <div class="header">
+<div class="page-container">
+  <div class="page-header">
     <div class="header-content">
       <div class="title-section">
         <i class="fas fa-briefcase header-icon"></i>
-        <h1>Jobs Management</h1>
+        <h1 class="page-title">Jobs Management</h1>
+        <div class="count-badge jobs-badge">{{ jobs.length || 0 }} jobs</div>
       </div>
-      <div class="header-actions">
-        <button mat-raised-button color="primary" (click)="startCreateJob()" 
-                *ngIf="!showCreateForm && canManageJobs()">
-          <i class="fas fa-plus"></i>
-          Create Job
-        </button>
-      </div>
+      <button (click)="startCreateJob()" class="action-button primary" *ngIf="canManageJobs()">
+        <i class="fas fa-plus"></i>
+        Add Job
+      </button>
     </div>
     <div class="admin-note" *ngIf="!canManageJobs()">
       <i class="fas fa-info-circle"></i>
-      <span>Note: You need ADMIN or SKILL_MANAGER role to create, edit, or delete jobs. Contact your administrator for access.</span>
-    </div>
-    <div class="admin-note" *ngIf="canManageJobs()">
-      <i class="fas fa-info-circle"></i>
-      <span>Note: You have permission to manage jobs. Test credentials: test&#64;example.com / password123</span>
+      <span>Note: You need ADMIN or SKILL_MANAGER role to manage jobs. Contact your administrator for access.</span>
     </div>
   </div>
 
-  <!-- Create Job Form -->
-  <div class="create-job-section" *ngIf="showCreateForm">
-    <mat-card>
-      <mat-card-header>
-        <mat-card-title>{{ editingJob ? 'Edit Job' : 'Create New Job' }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="form-container">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Job Name</mat-label>
-            <input matInput [(ngModel)]="newJob.name" placeholder="Enter job name">
-          </mat-form-field>
+  <!-- Add New Job Form -->
+  <div class="add-job-form" *ngIf="showCreateForm">
+    <div class="form-card">
+      <h3>{{ editingJob ? 'Edit Job' : 'Add New Job' }}</h3>
+      <div class="form-fields">
+        <div class="form-field">
+          <label for="job-name">Job Name</label>
+          <input id="job-name" type="text" [(ngModel)]="newJob.name" placeholder="Enter job name" required>
+        </div>
+        <div class="form-field">
+          <label for="job-description">Description</label>
+          <textarea id="job-description" [(ngModel)]="newJob.description" placeholder="Enter job description" rows="3"></textarea>
+        </div>
+      </div>
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Job Description</mat-label>
-            <textarea matInput [(ngModel)]="newJob.description" placeholder="Enter job description" rows="3"></textarea>
-          </mat-form-field>
+      <!-- Skills Section -->
+      <div class="skills-section">
+        <div class="skills-header">
+          <h4>Required Skills</h4>
+          <button type="button" class="btn btn-sm btn-primary" (click)="showAddSkill = true" *ngIf="!showAddSkill">
+            <i class="fas fa-plus"></i>
+            Add Skill
+          </button>
+        </div>
 
-          <div class="skills-section">
-            <h3>Required Skills</h3>
-            <div class="skill-form" *ngIf="showAddSkill">
-              <mat-form-field appearance="outline">
-                <mat-label>Select Skill</mat-label>
-                <mat-select [(value)]="newSkillId">
-                  <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
-                    {{ skill.name }}
-                  </mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Minimum Level</mat-label>
-                <mat-select [(value)]="newSkillLevel">
-                  <mat-option [value]="1">1 - Beginner</mat-option>
-                  <mat-option [value]="2">2 - Novice</mat-option>
-                  <mat-option [value]="3">3 - Intermediate</mat-option>
-                  <mat-option [value]="4">4 - Advanced</mat-option>
-                  <mat-option [value]="5">5 - Expert</mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Seniority</mat-label>
-                <mat-select [(value)]="newSkillSeniority">
-                  <mat-option value="Junior">Junior</mat-option>
-                  <mat-option value="Mid">Mid</mat-option>
-                  <mat-option value="Senior">Senior</mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              <div class="skill-actions">
-                <button mat-raised-button color="primary" (click)="addSkillToJob()" [disabled]="!newSkillId">
-                  <i class="fas fa-plus"></i>
-                  Add Skill
-                </button>
-                <button mat-button (click)="cancelAddSkill()">
-                  Cancel
-                </button>
-              </div>
+        <!-- Add Skill Form -->
+        <div class="add-skill-form" *ngIf="showAddSkill">
+          <div class="skill-form-row">
+            <div class="skill-select">
+              <label for="skill-select">Skill</label>
+              <select id="skill-select" [(ngModel)]="newSkillId">
+                <option value="">Select a skill</option>
+                <option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                  {{ skill.name }}
+                </option>
+              </select>
             </div>
-
-            <button mat-raised-button color="accent" (click)="showAddSkill = true" *ngIf="!showAddSkill">
-              <i class="fas fa-plus"></i>
-              Add Skill Requirement
-            </button>
-
-            <div class="skills-list" *ngIf="newJobSkills.length > 0">
-              <div class="skill-item" *ngFor="let jobSkill of newJobSkills; let i = index">
-                <!-- View Mode -->
-                <div *ngIf="editingSkillIndex !== i" class="skill-info">
-                  <span class="skill-name">{{ getSkillName(jobSkill.skillId) }}</span>
-                  <span class="skill-level">Level {{ jobSkill.minLevel }}+ ({{ jobSkill.seniority }})</span>
-                </div>
-                <div *ngIf="editingSkillIndex !== i" class="skill-actions">
-                  <button mat-icon-button color="primary" (click)="editSkillInJob(i)">
-                    <i class="fas fa-edit"></i>
-                  </button>
-                  <button mat-icon-button color="warn" (click)="removeSkillFromJob(i)">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </div>
-
-                <!-- Edit Mode -->
-                <div *ngIf="editingSkillIndex === i" class="skill-edit-form">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Skill</mat-label>
-                    <mat-select [(value)]="jobSkill.skillId">
-                      <mat-option *ngFor="let skill of availableSkills" [value]="skill.ID">
-                        {{ skill.name }}
-                      </mat-option>
-                    </mat-select>
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>Minimum Level</mat-label>
-                    <mat-select [(value)]="jobSkill.minLevel">
-                      <mat-option [value]="1">1 - Beginner</mat-option>
-                      <mat-option [value]="2">2 - Novice</mat-option>
-                      <mat-option [value]="3">3 - Intermediate</mat-option>
-                      <mat-option [value]="4">4 - Advanced</mat-option>
-                      <mat-option [value]="5">5 - Expert</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>Seniority</mat-label>
-                    <mat-select [(value)]="jobSkill.seniority">
-                      <mat-option value="Junior">Junior</mat-option>
-                      <mat-option value="Mid">Mid</mat-option>
-                      <mat-option value="Senior">Senior</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-
-                  <div class="skill-edit-actions">
-                    <button mat-icon-button color="primary" (click)="saveSkillEdit(i)">
-                      <i class="fas fa-check"></i>
-                    </button>
-                    <button mat-icon-button color="warn" (click)="cancelSkillEdit()">
-                      <i class="fas fa-times"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <div class="level-input">
+              <label for="skill-level">Min Level (1-5)</label>
+              <input id="skill-level" type="number" [(ngModel)]="newSkillLevel" min="1" max="5">
             </div>
-          </div>
-
-          <div class="form-actions">
-            <button mat-raised-button color="primary" (click)="editingJob ? updateJob() : createJob()" [disabled]="!newJob.name">
-              <i class="fas fa-save"></i>
-              {{ editingJob ? 'Update Job' : 'Create Job' }}
-            </button>
-            <button mat-button (click)="cancelCreateJob()">
-              Cancel
-            </button>
+            <div class="seniority-select">
+              <label for="seniority-select">Seniority</label>
+              <select id="seniority-select" [(ngModel)]="newSkillSeniority">
+                <option value="Junior">Junior</option>
+                <option value="Mid">Mid</option>
+                <option value="Senior">Senior</option>
+                <option value="Expert">Expert</option>
+              </select>
+            </div>
+            <div class="skill-actions">
+              <button type="button" class="btn btn-sm btn-primary" (click)="addSkillToJob()" [disabled]="!newSkillId">
+                <i class="fas fa-check"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" (click)="cancelAddSkill()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
           </div>
         </div>
-      </mat-card-content>
-    </mat-card>
+
+        <!-- Skills List -->
+        <div class="job-skills-list" *ngIf="newJobSkills.length > 0">
+          <div class="skill-item" *ngFor="let jobSkill of newJobSkills; let i = index">
+            <div class="skill-info" *ngIf="editingSkillIndex !== i">
+              <span class="skill-name">{{ getSkillName(jobSkill.skillId) }}</span>
+              <span class="skill-level">Level {{ jobSkill.minLevel }}</span>
+              <span class="skill-seniority">{{ jobSkill.seniority }}</span>
+            </div>
+            <div class="skill-edit-form" *ngIf="editingSkillIndex === i">
+              <div class="skill-name-display">{{ getSkillName(jobSkill.skillId) }}</div>
+              <input type="number" [(ngModel)]="jobSkill.minLevel" min="1" max="5" class="level-edit">
+              <select [(ngModel)]="jobSkill.seniority" class="seniority-edit">
+                <option value="Junior">Junior</option>
+                <option value="Mid">Mid</option>
+                <option value="Senior">Senior</option>
+                <option value="Expert">Expert</option>
+              </select>
+            </div>
+            <div class="skill-item-actions">
+              <button type="button" class="btn btn-xs btn-primary" (click)="editingSkillIndex === i ? saveJobSkillEdit() : editJobSkill(i)" *ngIf="editingSkillIndex !== i || editingSkillIndex === i">
+                <i class="fas fa-{{ editingSkillIndex === i ? 'check' : 'edit' }}"></i>
+              </button>
+              <button type="button" class="btn btn-xs btn-secondary" (click)="editingSkillIndex === i ? cancelJobSkillEdit() : removeSkillFromJob(i)">
+                <i class="fas fa-{{ editingSkillIndex === i ? 'times' : 'trash' }}"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelCreateJob()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="editingJob ? updateJob() : createJob()" [disabled]="!newJob.name.trim()">
+          {{ editingJob ? 'Update Job' : 'Add Job' }}
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- Jobs List -->
-  <div class="jobs-list">
-    <mat-card>
-      <mat-card-header>
-        <mat-card-title>Existing Jobs</mat-card-title>
-        <div class="jobs-count-badge">{{ jobs.length }} jobs</div>
-      </mat-card-header>
-      <mat-card-content>
-        <div *ngIf="jobs.length > 0; else noJobs">
-          <div class="jobs-grid">
-            <div class="job-item" *ngFor="let job of jobs">
-              <div class="job-header">
-                <div class="job-title">
-                  <i class="fas fa-briefcase"></i>
-                  {{ job.name }}
-                </div>
-                <div class="job-actions" *ngIf="canManageJobs()">
-                  <button mat-icon-button color="primary" (click)="editJob(job)">
-                    <i class="fas fa-edit"></i>
-                  </button>
-                  <button mat-icon-button color="warn" (click)="deleteJob(job)">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </div>
+  <!-- Filter Section -->
+  <div class="filter-section">
+    <div class="filter-card modern-card">
+      <div class="card-content">
+        <div class="filters-container">
+          <!-- Search Field -->
+          <div class="search-field">
+            <label for="search-input">Search jobs</label>
+            <input id="search-input" type="text" [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Enter job name or description">
+            <i class="fas fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #666; pointer-events: none;"></i>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="category-field">
+            <label for="category-select">Department</label>
+            <select id="category-select" [(ngModel)]="selectedDepartment" (change)="applyFilters()">
+              <option value="">All Departments</option>
+              <option *ngFor="let dept of jobDepartments" [value]="dept">
+                {{ dept }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Sort Options -->
+          <div class="sort-field">
+            <label for="sort-select">Sort by</label>
+            <select id="sort-select" [(ngModel)]="sortBy" (change)="applyFilters()">
+              <option value="name">Name (A-Z)</option>
+              <option value="name-desc">Name (Z-A)</option>
+              <option value="date">Newest First</option>
+              <option value="date-desc">Oldest First</option>
+            </select>
+          </div>
+
+          <!-- Clear Filters -->
+          <button (click)="clearFilters()" class="clear-filters-btn action-button secondary">
+            <i class="fas fa-times"></i>
+            Clear Filters
+          </button>
+        </div>
+
+        <!-- Active Filters Display -->
+        <div class="active-filters" *ngIf="hasActiveFilters()">
+          <span class="filter-label">Active filters:</span>
+          <div class="filters-chips">
+            <div class="filter-chip" *ngIf="searchTerm">
+              Search: "{{ searchTerm }}"
+              <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearSearch()"></i>
+            </div>
+            <div class="filter-chip" *ngIf="selectedDepartment">
+              Department: {{ selectedDepartment }}
+              <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearDepartment()"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Count -->
+        <div class="results-count">
+          Showing {{ filteredJobs.length }} of {{ jobs.length || 0 }} jobs
+        </div>
+
+        <!-- Department Legend -->
+        <div class="category-legend">
+          <span class="legend-label">Departments:</span>
+          <div class="legend-items">
+            <div class="legend-item engineering">
+              <div class="legend-color"></div>
+              <span>Engineering</span>
+            </div>
+            <div class="legend-item design">
+              <div class="legend-color"></div>
+              <span>Design</span>
+            </div>
+            <div class="legend-item management">
+              <div class="legend-color"></div>
+              <span>Management</span>
+            </div>
+            <div class="legend-item sales">
+              <div class="legend-color"></div>
+              <span>Sales</span>
+            </div>
+            <div class="legend-item marketing">
+              <div class="legend-color"></div>
+              <span>Marketing</span>
+            </div>
+            <div class="legend-item operations">
+              <div class="legend-color"></div>
+              <span>Operations</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="jobs-grid">
+    <div *ngFor="let job of filteredJobs" class="job-card modern-card" [ngClass]="getJobDepartmentClass(job)">
+      <!-- Normal View -->
+      <div *ngIf="!editingJob || editingJob.ID !== job.ID">
+        <div class="job-header" [ngClass]="getJobHeaderClass(job)">
+          <div class="job-icon">
+            <i class="{{ getJobIcon(job.name) }}"></i>
+          </div>
+          <div class="job-info">
+            <h3>{{ job.name }}</h3>
+            <p class="job-description">{{ job.description }}</p>
+          </div>
+        </div>
+        
+        <div class="card-content job-content">
+          <div class="job-stats">
+            <div class="stat-item">
+              <i class="fas fa-calendar-alt"></i>
+              <span>{{ getFormattedDate(job.CreatedAt) }}</span>
+            </div>
+            <div class="stat-item">
+              <i class="fas fa-building"></i>
+              <span>{{ getJobDepartment(job) }}</span>
+            </div>
+            <div class="stat-item" *ngIf="job.skills && job.skills.length > 0">
+              <i class="fas fa-brain"></i>
+              <span>{{ job.skills.length }} skill{{ job.skills.length !== 1 ? 's' : '' }} required</span>
+            </div>
+          </div>
+
+          <!-- Required Skills Display -->
+          <div class="job-required-skills" *ngIf="job.skills && job.skills.length > 0">
+            <div class="skills-label">Required Skills:</div>
+            <div class="skills-tags">
+              <div class="skill-tag" *ngFor="let jobSkill of job.skills">
+                <span class="skill-name">{{ jobSkill.skill?.name || 'Unknown' }}</span>
+                <span class="skill-level">L{{ jobSkill.minLevel }}</span>
+                <span class="skill-seniority">{{ jobSkill.seniority }}</span>
               </div>
-              
-              <div class="job-description">
-                {{ job.description || 'No description' }}
-              </div>
-              
-              <div class="job-skills" *ngIf="job.skills && job.skills.length > 0">
-                <h4>Required Skills:</h4>
-                <div class="skill-tags">
-                  <span class="skill-tag" *ngFor="let jobSkill of job.skills">
-                    {{ jobSkill.skill?.name }} ({{ jobSkill.minLevel }}+)
-                  </span>
-                </div>
-              </div>
+            </div>
+          </div>
+          
+          <div class="job-priority-indicator">
+            <div class="priority-label">Priority Level</div>
+            <div class="priority-bar">
+              <div class="priority-fill" [style.width.%]="getJobPriority(job.name)"></div>
             </div>
           </div>
         </div>
         
-        <ng-template #noJobs>
-          <div class="no-jobs">
-            <i class="fas fa-briefcase"></i>
-            <p>No jobs found</p>
-            <small>Create your first job to get started</small>
+        <div class="card-actions job-actions" *ngIf="canManageJobs()">
+          <button (click)="editJob(job)" class="action-button primary">
+            <i class="fas fa-edit"></i>
+            Edit
+          </button>
+          <button (click)="deleteJob(job)" class="action-button danger">
+            <i class="fas fa-trash"></i>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Edit Form View -->
+      <div *ngIf="editingJob && editingJob.ID === job.ID" class="edit-form">
+        <h3>Edit Job</h3>
+        <div class="form-fields">
+          <div class="form-field">
+            <label for="edit-job-name">Job Name</label>
+            <input id="edit-job-name" type="text" [(ngModel)]="newJob.name" placeholder="Enter job name" required>
           </div>
-        </ng-template>
-      </mat-card-content>
-    </mat-card>
+          <div class="form-field">
+            <label for="edit-job-description">Description</label>
+            <textarea id="edit-job-description" [(ngModel)]="newJob.description" placeholder="Enter job description" rows="3"></textarea>
+          </div>
+        </div>
+
+        <!-- Skills Section in Edit -->
+        <div class="skills-section">
+          <div class="skills-header">
+            <h4>Required Skills</h4>
+            <button type="button" class="btn btn-sm btn-primary" (click)="showAddSkill = true" *ngIf="!showAddSkill">
+              <i class="fas fa-plus"></i>
+              Add Skill
+            </button>
+          </div>
+
+          <!-- Add Skill Form in Edit -->
+          <div class="add-skill-form" *ngIf="showAddSkill">
+            <div class="skill-form-row">
+              <div class="skill-select">
+                <label for="edit-skill-select">Skill</label>
+                <select id="edit-skill-select" [(ngModel)]="newSkillId">
+                  <option value="">Select a skill</option>
+                  <option *ngFor="let skill of availableSkills" [value]="skill.ID">
+                    {{ skill.name }}
+                  </option>
+                </select>
+              </div>
+              <div class="level-input">
+                <label for="edit-skill-level">Min Level (1-5)</label>
+                <input id="edit-skill-level" type="number" [(ngModel)]="newSkillLevel" min="1" max="5">
+              </div>
+              <div class="seniority-select">
+                <label for="edit-seniority-select">Seniority</label>
+                <select id="edit-seniority-select" [(ngModel)]="newSkillSeniority">
+                  <option value="Junior">Junior</option>
+                  <option value="Mid">Mid</option>
+                  <option value="Senior">Senior</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+              <div class="skill-actions">
+                <button type="button" class="btn btn-sm btn-primary" (click)="addSkillToJob()" [disabled]="!newSkillId">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" (click)="cancelAddSkill()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Job Skills in Edit -->
+          <div class="job-skills-list" *ngIf="newJobSkills.length > 0">
+            <div class="skill-item" *ngFor="let jobSkill of newJobSkills; let i = index">
+              <div class="skill-info" *ngIf="editingSkillIndex !== i">
+                <span class="skill-name">{{ getSkillName(jobSkill.skillId) }}</span>
+                <span class="skill-level">Level {{ jobSkill.minLevel }}</span>
+                <span class="skill-seniority">{{ jobSkill.seniority }}</span>
+                <span class="skill-status" [ngClass]="jobSkill.isExisting ? 'existing' : 'new'">
+                  {{ jobSkill.isExisting ? 'Existing' : 'New' }}
+                </span>
+              </div>
+              <div class="skill-edit-form" *ngIf="editingSkillIndex === i">
+                <div class="skill-name-display">{{ getSkillName(jobSkill.skillId) }}</div>
+                <input type="number" [(ngModel)]="jobSkill.minLevel" min="1" max="5" class="level-edit">
+                <select [(ngModel)]="jobSkill.seniority" class="seniority-edit">
+                  <option value="Junior">Junior</option>
+                  <option value="Mid">Mid</option>
+                  <option value="Senior">Senior</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+              <div class="skill-item-actions">
+                <button type="button" class="btn btn-xs btn-primary" (click)="editingSkillIndex === i ? saveJobSkillEdit() : editJobSkill(i)" *ngIf="editingSkillIndex !== i || editingSkillIndex === i">
+                  <i class="fas fa-{{ editingSkillIndex === i ? 'check' : 'edit' }}"></i>
+                </button>
+                <button type="button" class="btn btn-xs btn-secondary" (click)="editingSkillIndex === i ? cancelJobSkillEdit() : removeSkillFromJob(i)">
+                  <i class="fas fa-{{ editingSkillIndex === i ? 'times' : 'trash' }}"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveJob()" [disabled]="!newJob.name.trim()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+    
+    <div *ngIf="jobs.length === 0" class="no-jobs">
+      <i class="fas fa-briefcase"></i>
+      <h3>No jobs yet</h3>
+      <p>Create your first job to get started!</p>
+      <button (click)="startCreateJob()" class="action-button primary" *ngIf="canManageJobs()">
+        <i class="fas fa-plus"></i>
+        Create First Job
+      </button>
+    </div>
   </div>
 </div>

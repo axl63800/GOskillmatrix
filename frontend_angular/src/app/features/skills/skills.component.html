@@ -17,6 +17,27 @@
     </div>
   </div>
 
+  <!-- Add New Skill Form -->
+  <div class="add-skill-form" *ngIf="showAddForm">
+    <div class="form-card">
+      <h3>Add New Skill</h3>
+      <div class="form-fields">
+        <div class="form-field">
+          <label for="new-skill-name">Skill Name</label>
+          <input id="new-skill-name" type="text" [(ngModel)]="newSkill.name" placeholder="Enter skill name" required>
+        </div>
+        <div class="form-field">
+          <label for="new-skill-description">Description</label>
+          <textarea id="new-skill-description" [(ngModel)]="newSkill.description" placeholder="Enter skill description" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="addSkill()" [disabled]="!newSkill.name?.trim()">Add Skill</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Filter Section -->
   <div class="filter-section">
     <div class="filter-card modern-card">
@@ -114,45 +135,67 @@
 
   <div class="skills-grid">
     <div *ngFor="let skill of filteredSkills" class="skill-card modern-card" [ngClass]="getSkillCategoryClass(skill)">
-      <div class="skill-header" [ngClass]="getSkillHeaderClass(skill)">
-        <div class="skill-icon">
-          <i class="{{ getSkillIcon(skill.name) }}"></i>
-        </div>
-        <div class="skill-info">
-          <h3>{{ skill.name }}</h3>
-          <p class="skill-description">{{ skill.description }}</p>
-        </div>
-      </div>
-      
-      <div class="card-content skill-content">
-        <div class="skill-stats">
-          <div class="stat-item">
-            <i class="fas fa-calendar-alt"></i>
-            <span>{{ getFormattedDate(skill.CreatedAt) }}</span>
+      <!-- Normal View -->
+      <div *ngIf="editingSkill?.ID !== skill.ID">
+        <div class="skill-header" [ngClass]="getSkillHeaderClass(skill)">
+          <div class="skill-icon">
+            <i class="{{ getSkillIcon(skill.name) }}"></i>
           </div>
-          <div class="stat-item">
-            <i class="fas fa-chart-line"></i>
-            <span>{{ getSkillPopularity(skill.name) }}</span>
+          <div class="skill-info">
+            <h3>{{ skill.name }}</h3>
+            <p class="skill-description">{{ skill.description }}</p>
           </div>
         </div>
         
-        <div class="skill-level-indicator">
-          <div class="level-label">Complexity Level</div>
-          <div class="level-bar">
-            <div class="level-fill" [style.width.%]="getSkillComplexity(skill.name)"></div>
+        <div class="card-content skill-content">
+          <div class="skill-stats">
+            <div class="stat-item">
+              <i class="fas fa-calendar-alt"></i>
+              <span>{{ getFormattedDate(skill.CreatedAt) }}</span>
+            </div>
+            <div class="stat-item">
+              <i class="fas fa-chart-line"></i>
+              <span>{{ getSkillPopularity(skill.name) }}</span>
+            </div>
+          </div>
+          
+          <div class="skill-level-indicator">
+            <div class="level-label">Complexity Level</div>
+            <div class="level-bar">
+              <div class="level-fill" [style.width.%]="getSkillComplexity(skill.name)"></div>
+            </div>
           </div>
         </div>
+        
+        <div class="card-actions skill-actions" *ngIf="permissionService.canManageSkills()">
+          <button (click)="editSkill(skill)" class="action-button primary">
+            <i class="fas fa-edit"></i>
+            Edit
+          </button>
+          <button (click)="deleteSkill(skill)" class="action-button danger">
+            <i class="fas fa-trash"></i>
+            Delete
+          </button>
+        </div>
       </div>
-      
-      <div class="card-actions skill-actions" *ngIf="permissionService.canManageSkills()">
-        <button (click)="editSkill(skill)" class="action-button primary">
-          <i class="fas fa-edit"></i>
-          Edit
-        </button>
-        <button (click)="deleteSkill(skill)" class="action-button danger">
-          <i class="fas fa-trash"></i>
-          Delete
-        </button>
+
+      <!-- Edit Form View -->
+      <div *ngIf="editingSkill?.ID === skill.ID" class="edit-form">
+        <h3>Edit Skill</h3>
+        <div class="form-fields">
+          <div class="form-field">
+            <label for="edit-skill-name">Skill Name</label>
+            <input id="edit-skill-name" type="text" [(ngModel)]="editingSkill!.name" placeholder="Enter skill name" required>
+          </div>
+          <div class="form-field">
+            <label for="edit-skill-description">Description</label>
+            <textarea id="edit-skill-description" [(ngModel)]="editingSkill!.description" placeholder="Enter skill description" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveSkill()" [disabled]="!editingSkill!.name.trim()">Save Changes</button>
+        </div>
       </div>
     </div>
     
