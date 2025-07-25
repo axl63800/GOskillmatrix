@@ -15,14 +15,18 @@ func InitDB() {
 	// Load environment variables first
 	LoadEnv()
 	
+	// Verify critical environment variables are loaded
+	dbUser := GetEnvWithFallback("DB_USER", "postgres")
+	dbPassword := GetEnvWithFallback("DB_PASSWORD", "postgres") 
+	dbHost := GetEnvWithFallback("DB_HOST", "localhost")
+	dbName := GetEnvWithFallback("DB_NAME", "skillmatrix")
+	dbPort := GetEnvWithFallback("DB_PORT", "5432")
+	
+	log.Printf("Database configuration - Host: %s, User: %s, DB: %s, Port: %s", dbHost, dbUser, dbName, dbPort)
+	
 	var err error
 	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
-		GetEnvWithFallback("DB_HOST", "localhost"),
-		GetEnvWithFallback("DB_USER", "postgres"),
-		GetEnvWithFallback("DB_PASSWORD", "postgres"),
-		GetEnvWithFallback("DB_NAME", "skillmatrix"),
-		GetEnvWithFallback("DB_PORT", "5432"),
-	)
+		dbHost, dbUser, dbPassword, dbName, dbPort)
 
 	DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
@@ -31,11 +35,7 @@ func InitDB() {
 		log.Fatal("Failed to connect to database:", err)
 	}
 
-	log.Printf("Connected to database: %s@%s:%s/%s", 
-		GetEnvWithFallback("DB_USER", "postgres"),
-		GetEnvWithFallback("DB_HOST", "localhost"),
-		GetEnvWithFallback("DB_PORT", "5432"),
-		GetEnvWithFallback("DB_NAME", "skillmatrix"))
+	log.Printf("Connected to database: %s@%s:%s/%s", dbUser, dbHost, dbPort, dbName)
 
 	// Auto migrate models in the correct order (dependencies first)
 	// Migrate tables without foreign keys first
