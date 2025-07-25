@@ -1,7 +1,9 @@
 # Dependencies
 /frontend/node_modules
 /frontend_angular/node_modules
+node_modules
 node_modules/
+.bin
 /.pnp
 .pnp.js
 
@@ -91,3 +93,4 @@ go.work
 # System Files
 .DS_Store
 Thumbs.db
+frontend_angular/node_modules/.bin/ng
