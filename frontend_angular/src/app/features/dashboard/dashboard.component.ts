@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { 
   Chart, 
@@ -15,6 +15,7 @@ import {
 import { TeamService } from '../../core/services/team.service';
 import { SkillService } from '../../core/services/skill.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionService } from '../../core/services/permission.service';
 import { Team, Skill, SkillGap, ApiResponse } from '../../core/models';
 
 // Register Chart.js components
@@ -128,7 +129,9 @@ export class DashboardComponent implements OnInit {
     private teamService: TeamService,
     private skillService: SkillService,
     private authService: AuthService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router,
+    private permissionService: PermissionService
   ) {}
 
   ngOnInit(): void {
@@ -267,5 +270,30 @@ export class DashboardComponent implements OnInit {
         }
       ]
     };
+  }
+
+  // Navigation methods for stat cards
+  navigateToTeams(): void {
+    this.router.navigate(['/teams']);
+  }
+
+  navigateToSkills(): void {
+    this.router.navigate(['/skills']);
+  }
+
+  navigateToSkillGaps(): void {
+    this.router.navigate(['/skill-gap']);
+  }
+
+  navigateToMembers(): void {
+    // Check if user can manage users, otherwise redirect to teams
+    this.permissionService.permissions$.subscribe(permissions => {
+      if (permissions.canManageUsers) {
+        this.router.navigate(['/user-management']);
+      } else {
+        // If user can't manage users, redirect to teams instead
+        this.router.navigate(['/teams']);
+      }
+    }).unsubscribe();
   }
 }

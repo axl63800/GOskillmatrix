@@ -26,11 +26,17 @@ h1 {
   border-radius: 16px;
   overflow: hidden;
   position: relative;
+  cursor: pointer;
 }
 
 .stat-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.stat-card:active {
+  transform: translateY(-2px);
+  transition: transform 0.1s ease;
 }
 
 .teams-card {
