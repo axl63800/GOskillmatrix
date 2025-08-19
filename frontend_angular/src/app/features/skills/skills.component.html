@@ -38,8 +38,40 @@
     </div>
   </div>
 
-  <!-- Filter Section -->
-  <div class="filter-section">
+  <!-- Advanced Filters Component -->
+  <app-advanced-filters
+    [availableCategories]="availableCategories"
+    (filtersChanged)="onAdvancedFiltersChanged($event)">
+  </app-advanced-filters>
+
+  <!-- Loading Indicator for Advanced Search -->
+  <div class="loading-indicator" *ngIf="isLoadingSearch">
+    <div class="spinner"></div>
+    <span>Searching skills...</span>
+  </div>
+
+  <!-- Search Results Summary -->
+  <div class="search-summary" *ngIf="isUsingAdvancedSearch && searchResult">
+    <div class="summary-info">
+      <i class="fas fa-search"></i>
+      <span>
+        Found <strong>{{ searchResult.total }}</strong> skills
+        <ng-container *ngIf="currentSearchParams.query">
+          matching "<strong>{{ currentSearchParams.query }}</strong>"
+        </ng-container>
+        <ng-container *ngIf="currentSearchParams.categories && currentSearchParams.categories.length > 0">
+          in categories: <strong>{{ currentSearchParams.categories.join(', ') }}</strong>
+        </ng-container>
+      </span>
+    </div>
+    <button class="reset-search-btn" (click)="resetToBasicFiltering()">
+      <i class="fas fa-times"></i>
+      Reset to Basic View
+    </button>
+  </div>
+
+  <!-- Legacy Filter Section (shown only when not using advanced search) -->
+  <div class="filter-section" *ngIf="!isUsingAdvancedSearch">
     <div class="filter-card modern-card">
       <div class="card-content">
         <div class="filters-container">

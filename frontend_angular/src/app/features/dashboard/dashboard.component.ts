@@ -188,9 +188,13 @@ export class DashboardComponent implements OnInit {
 
     // Load skills count
     this.skillService.getSkills().subscribe({
-      next: (skills: Skill[]) => {
-        console.log('Skills response:', skills);
-        this.skillCount = skills.length;
+      next: (result) => {
+        console.log('Skills response:', result);
+        if (Array.isArray(result)) {
+          this.skillCount = result.length;
+        } else {
+          this.skillCount = result.total || result.data?.length || 0;
+        }
         this.updateCalculatedValues();
         this.cdr.markForCheck();
       },

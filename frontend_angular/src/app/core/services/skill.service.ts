@@ -1,7 +1,33 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Skill, UserSkill, TeamSkill, UserSkillGap, ApiResponse } from '../models';
+
+export interface AdvancedSearchParams {
+  query?: string;
+  categories?: string[];
+  dateFrom?: string;
+  dateTo?: string;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+  page?: number;
+  pageSize?: number;
+  exactMatch?: boolean;
+  searchFields?: string[];
+}
+
+export interface SearchResult<T> {
+  data: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface SkillStatistics {
+  total_skills: number;
+  categories: { [key: string]: number };
+}
 
 @Injectable({
   providedIn: 'root'
@@ -12,8 +38,33 @@ export class SkillService {
   constructor(private http: HttpClient) {}
 
   // Skills CRUD
-  getSkills(): Observable<Skill[]> {
-    return this.http.get<Skill[]>(`${this.API_URL}/skills`);
+  getSkills(searchParams?: { search?: string; category?: string; sort?: string; page?: number; pageSize?: number }): Observable<Skill[] | SearchResult<Skill>> {
+    let params = new HttpParams();
+    
+    if (searchParams) {
+      if (searchParams.search) params = params.set('search', searchParams.search);
+      if (searchParams.category) params = params.set('category', searchParams.category);
+      if (searchParams.sort) params = params.set('sort', searchParams.sort);
+      if (searchParams.page) params = params.set('page', searchParams.page.toString());
+      if (searchParams.pageSize) params = params.set('page_size', searchParams.pageSize.toString());
+    }
+    
+    return this.http.get<Skill[] | SearchResult<Skill>>(`${this.API_URL}/skills`, { params });
+  }
+
+  // Advanced search with POST for complex queries
+  searchSkillsAdvanced(searchParams: AdvancedSearchParams): Observable<SearchResult<Skill>> {
+    return this.http.post<SearchResult<Skill>>(`${this.API_URL}/skills/search`, searchParams);
+  }
+
+  // Get available categories
+  getSkillCategories(): Observable<{ categories: string[] }> {
+    return this.http.get<{ categories: string[] }>(`${this.API_URL}/skills/categories`);
+  }
+
+  // Get skill statistics
+  getSkillStatistics(): Observable<SkillStatistics> {
+    return this.http.get<SkillStatistics>(`${this.API_URL}/skills/statistics`);
   }
 
   getSkill(id: number): Observable<Skill> {

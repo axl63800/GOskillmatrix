@@ -40,6 +40,9 @@ func setupRouter() *gin.Engine {
 	// Public skills routes (read-only)
 	r.GET("/api/skills", handlers.GetSkills)
 	r.GET("/api/skills/:id", handlers.GetSkillByID)
+	r.POST("/api/skills/search", handlers.GetSkillsAdvancedSearch)
+	r.GET("/api/skills/categories", handlers.GetSkillCategories)
+	r.GET("/api/skills/statistics", handlers.GetSkillStatistics)
 
 	// Protected routes
 	api := r.Group("/api")

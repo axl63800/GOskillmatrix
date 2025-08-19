@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { SkillService } from '../../core/services/skill.service';
+import { SkillService, AdvancedSearchParams, SearchResult } from '../../core/services/skill.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { ExportService } from '../../services/export.service';
+import { AdvancedFiltersComponent } from '../../shared/components/advanced-filters/advanced-filters.component';
 import { Skill } from '../../core/models';
 
 @Component({
@@ -11,7 +12,8 @@ import { Skill } from '../../core/models';
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    AdvancedFiltersComponent
   ],
   templateUrl: './skills.component.html',
   styleUrls: ['./skills.component.scss']
@@ -22,7 +24,13 @@ export class SkillsComponent implements OnInit {
   filteredSkills: Skill[] = [];
   displayedColumns: string[] = ['name', 'description', 'createdAt', 'actions'];
   
-  // Filter properties
+  // Advanced search properties
+  isUsingAdvancedSearch = false;
+  currentSearchParams: AdvancedSearchParams = {};
+  searchResult: SearchResult<Skill> | null = null;
+  availableCategories: string[] = [];
+  
+  // Legacy filter properties (kept for basic filtering)
   searchTerm: string = '';
   selectedCategory: string = '';
   selectedMinLevel: number | null = null;
@@ -39,6 +47,7 @@ export class SkillsComponent implements OnInit {
 
   // UI state
   showExportDropdown: boolean = false;
+  isLoadingSearch = false;
 
   // Edit form properties
   editingSkill: Skill | null = null;
@@ -55,13 +64,32 @@ export class SkillsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.loadAvailableCategories();
     this.loadSkills();
   }
 
+  loadAvailableCategories(): void {
+    this.skillService.getSkillCategories().subscribe({
+      next: (response) => {
+        this.availableCategories = response.categories || [];
+      },
+      error: (error) => {
+        console.error('Error loading categories:', error);
+      }
+    });
+  }
+
   loadSkills(): void {
+    // Use simple API call for initial load
     this.skillService.getSkills().subscribe({
-      next: (skills) => {
-        this.skills = skills || [];
+      next: (result) => {
+        // Handle both array and SearchResult responses
+        if (Array.isArray(result)) {
+          this.skills = result;
+        } else {
+          this.skills = result.data || [];
+          this.searchResult = result;
+        }
         this.extractCategories();
         this.applyFilters();
         console.log('Skills loaded:', this.skills);
@@ -71,6 +99,43 @@ export class SkillsComponent implements OnInit {
         alert('Error loading skills');
       }
     });
+  }
+
+  // Handle advanced search filters
+  onAdvancedFiltersChanged(searchParams: AdvancedSearchParams): void {
+    this.isUsingAdvancedSearch = true;
+    this.currentSearchParams = searchParams;
+    this.isLoadingSearch = true;
+    
+    this.skillService.searchSkillsAdvanced(searchParams).subscribe({
+      next: (result) => {
+        this.searchResult = result;
+        this.skills = result.data || [];
+        this.totalPages = result.total_pages || 1;
+        this.currentPage = result.page || 1;
+        this.itemsPerPage = result.page_size || 12;
+        
+        // For advanced search, use results directly (server-side pagination)
+        this.paginatedSkills = this.skills;
+        this.filteredSkills = this.skills;
+        this.isLoadingSearch = false;
+        
+        console.log('Advanced search results:', result);
+      },
+      error: (error) => {
+        console.error('Error in advanced search:', error);
+        this.isLoadingSearch = false;
+        alert('Error performing advanced search');
+      }
+    });
+  }
+
+  // Switch back to basic filtering
+  resetToBasicFiltering(): void {
+    this.isUsingAdvancedSearch = false;
+    this.searchResult = null;
+    this.currentSearchParams = {};
+    this.loadSkills();
   }
 
   extractCategories(): void {
@@ -180,7 +245,18 @@ export class SkillsComponent implements OnInit {
   goToPage(page: number): void {
     if (page >= 1 && page <= this.totalPages) {
       this.currentPage = page;
-      this.updatePagination();
+      
+      if (this.isUsingAdvancedSearch) {
+        // For advanced search, request new page from server
+        const searchParams = { 
+          ...this.currentSearchParams, 
+          page: page 
+        };
+        this.onAdvancedFiltersChanged(searchParams);
+      } else {
+        // For basic filtering, use client-side pagination
+        this.updatePagination();
+      }
     }
   }
 
@@ -190,6 +266,24 @@ export class SkillsComponent implements OnInit {
 
   previousPage(): void {
     this.goToPage(this.currentPage - 1);
+  }
+
+  changeItemsPerPage(items: number): void {
+    this.itemsPerPage = items;
+    
+    if (this.isUsingAdvancedSearch) {
+      // For advanced search, request new page size from server
+      const searchParams = { 
+        ...this.currentSearchParams, 
+        pageSize: items,
+        page: 1 
+      };
+      this.onAdvancedFiltersChanged(searchParams);
+    } else {
+      // For basic filtering, use client-side pagination
+      this.currentPage = 1;
+      this.applyFilters();
+    }
   }
 
   getPageNumbers(): number[] {
@@ -202,12 +296,6 @@ export class SkillsComponent implements OnInit {
       pages.push(i);
     }
     return pages;
-  }
-
-  changeItemsPerPage(items: number): void {
-    this.itemsPerPage = items;
-    this.currentPage = 1;
-    this.updatePagination();
   }
 
   // Export methods

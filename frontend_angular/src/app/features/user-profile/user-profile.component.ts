@@ -87,8 +87,12 @@ export class UserProfileComponent implements OnInit {
 
   loadAvailableSkills(): void {
     this.skillService.getSkills().subscribe({
-      next: (skills) => {
-        this.availableSkills = skills || [];
+      next: (result) => {
+        if (Array.isArray(result)) {
+          this.availableSkills = result;
+        } else {
+          this.availableSkills = result.data || [];
+        }
         console.log('Available skills loaded:', this.availableSkills);
       },
       error: (error) => {

@@ -58,7 +58,7 @@
   - [x] Graphiques de compétences
   - [x] Matrices de compétences
   - [x] Radar charts pour les équipes
-- [ ] **PRIORITÉ**: Implémenter les filtres et recherches avancées (en cours)
+- [x] **PRIORITÉ**: Implémenter les filtres et recherches avancées ✅
 - [x] **PRIORITÉ**: Ajouter l'export des données (CSV, PDF) - Fonctionnalité très demandée ✅ CSV implémenté
 
 ### UI/UX

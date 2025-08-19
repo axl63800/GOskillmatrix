@@ -233,8 +233,12 @@ export class JobsComponent implements OnInit {
 
   loadAvailableSkills(): void {
     this.skillService.getSkills().subscribe({
-      next: (skills: Skill[]) => {
-        this.availableSkills = skills || [];
+      next: (result) => {
+        if (Array.isArray(result)) {
+          this.availableSkills = result;
+        } else {
+          this.availableSkills = result.data || [];
+        }
         console.log('Available skills loaded:', this.availableSkills);
       },
       error: (error) => {
