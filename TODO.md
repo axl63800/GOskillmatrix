@@ -69,8 +69,8 @@
   - [x] Lazy loading des routes
   - [x] Optimisation des re-renders
   - [x] Code splitting
-- [ ] Corriger les warnings de dépendances CommonJS (canvg, core-js)
-- [ ] Améliorer l'accessibilité (WCAG 2.1)
+- [x] Corriger les warnings de dépendances CommonJS (canvg, core-js) ✅
+- [x] Améliorer l'accessibilité (WCAG 2.1) ✅
 
 ### Tests Frontend
 - [ ] **CRITIQUE**: Écrire les tests unitaires (Jest)
