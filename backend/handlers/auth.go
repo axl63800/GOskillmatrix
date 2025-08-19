@@ -2,12 +2,15 @@ package handlers
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"io"
 	"log"
 	"net/http"
 	"skillmatrix/backend/config"
 	"skillmatrix/backend/models"
 	"skillmatrix/backend/utils"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -22,6 +25,15 @@ type RegisterInput struct {
 	Name     string `json:"name" binding:"required"`
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
+}
+
+type ForgotPasswordInput struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+type ResetPasswordInput struct {
+	Token       string `json:"token" binding:"required"`
+	NewPassword string `json:"newPassword" binding:"required,min=6"`
 }
 
 func Register(c *gin.Context) {
@@ -203,4 +215,103 @@ func PromoteToAdmin(c *gin.Context) {
 		"message": "User promoted to admin with all privileges",
 		"roles":   user.Roles,
 	})
+}
+
+// ForgotPassword generates a password reset token and sends it to the user
+func ForgotPassword(c *gin.Context) {
+	var input ForgotPasswordInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var user models.User
+	if err := config.DB.Where("email = ?", input.Email).First(&user).Error; err != nil {
+		// Don't reveal if email exists for security
+		c.JSON(http.StatusOK, gin.H{"message": "If the email exists, a reset link has been sent"})
+		return
+	}
+
+	// Generate random reset token
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not generate reset token"})
+		return
+	}
+	resetToken := hex.EncodeToString(tokenBytes)
+
+	// Hash the token before storing (for security)
+	hashedToken, err := bcrypt.GenerateFromPassword([]byte(resetToken), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not process reset token"})
+		return
+	}
+
+	// Store the hashed token and expiration in user record
+	user.ResetToken = string(hashedToken)
+	user.ResetTokenExpiry = time.Now().Add(15 * time.Minute) // 15 minutes expiry
+
+	if err := config.DB.Save(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not save reset token"})
+		return
+	}
+
+	// TODO: Send email with reset link containing the plain token
+	// For now, return it in the response (DEV MODE ONLY)
+	log.Printf("Password reset token for %s: %s", user.Email, resetToken)
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "If the email exists, a reset link has been sent",
+		"resetToken": resetToken, // Remove this in production
+	})
+}
+
+// ResetPassword validates the reset token and updates the password
+func ResetPassword(c *gin.Context) {
+	var input ResetPasswordInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Find user with valid reset token
+	var users []models.User
+	if err := config.DB.Where("reset_token IS NOT NULL AND reset_token_expiry > ?", time.Now()).Find(&users).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired reset token"})
+		return
+	}
+
+	var user models.User
+	found := false
+	for _, u := range users {
+		if err := bcrypt.CompareHashAndPassword([]byte(u.ResetToken), []byte(input.Token)); err == nil {
+			user = u
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired reset token"})
+		return
+	}
+
+	// Hash new password
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(input.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not hash password"})
+		return
+	}
+
+	// Update password and clear reset token
+	user.Password = string(hashedPassword)
+	user.ResetToken = ""
+	user.ResetTokenExpiry = time.Time{}
+
+	if err := config.DB.Save(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update password"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Password has been reset successfully"})
 }

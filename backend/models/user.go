@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"time"
 	"gorm.io/gorm"
 )
 
@@ -47,15 +48,17 @@ func (rs *RoleSlice) Scan(value interface{}) error {
 
 type User struct {
 	gorm.Model
-	Email      string      `json:"email" gorm:"unique"`
-	Password   string      `json:"-"`
-	Name       string      `json:"name"`
-	Roles      RoleSlice   `json:"roles" gorm:"type:json"`
-	TeamID     *uint       `json:"teamId"`
-	JobID      *uint       `json:"jobId"`
-	Team       *Team       `json:"team,omitempty" gorm:"foreignKey:TeamID"`
-	Job        *Job        `json:"job,omitempty" gorm:"foreignKey:JobID"`
-	UserSkills []UserSkill `json:"userSkills,omitempty"`
+	Email            string      `json:"email" gorm:"unique"`
+	Password         string      `json:"-"`
+	Name             string      `json:"name"`
+	Roles            RoleSlice   `json:"roles" gorm:"type:json"`
+	TeamID           *uint       `json:"teamId"`
+	JobID            *uint       `json:"jobId"`
+	ResetToken       string      `json:"-" gorm:"type:text"`
+	ResetTokenExpiry time.Time   `json:"-"`
+	Team             *Team       `json:"team,omitempty" gorm:"foreignKey:TeamID"`
+	Job              *Job        `json:"job,omitempty" gorm:"foreignKey:JobID"`
+	UserSkills       []UserSkill `json:"userSkills,omitempty"`
 }
 
 // HasRole checks if user has a specific role

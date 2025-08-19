@@ -5,19 +5,30 @@ import (
 	"github.com/gin-gonic/gin"
 	"skillmatrix/backend/models"
 	"skillmatrix/backend/config"
+	"skillmatrix/backend/utils"
 )
 
-// GetUsers returns all users (for team management)
+// GetUsers returns all users with pagination (for team management)
 func GetUsers(c *gin.Context) {
-	var users []models.User
+	// Get pagination parameters
+	params := utils.GetPaginationParams(c)
 	
-	// Get all users, excluding sensitive fields
-	if err := config.DB.Select("id, name, email, roles, team_id, job_id, created_at, updated_at").Find(&users).Error; err != nil {
+	// Build query with search and exclude sensitive fields
+	query := config.DB.Model(&models.User{}).Select("id, name, email, roles, team_id, job_id, created_at, updated_at")
+	
+	if params.Search != "" {
+		searchPattern := "%" + params.Search + "%"
+		query = query.Where("name ILIKE ? OR email ILIKE ?", searchPattern, searchPattern)
+	}
+	
+	var users []models.User
+	result, err := utils.Paginate(query, params, &users)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch users"})
 		return
 	}
 	
-	c.JSON(http.StatusOK, users)
+	c.JSON(http.StatusOK, result)
 }
 
 // GetUserByID returns a specific user by ID

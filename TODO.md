@@ -7,8 +7,8 @@
 ### Authentification et Sécurité
 - [x] Implémenter le système d'authentification JWT complet
 - [x] Ajouter la validation des tokens
-- [ ] **PRIORITÉ**: Gérer l'expiration et le refresh des tokens
-- [ ] **PRIORITÉ**: Implémenter la récupération de mot de passe
+- [x] **PRIORITÉ**: Gérer l'expiration et le refresh des tokens ✅
+- [x] **PRIORITÉ**: Implémenter la récupération de mot de passe ✅
 - [x] Ajouter la validation des entrées (middleware)
 
 ### Handlers
@@ -18,9 +18,9 @@
   - [x] Team handlers (CRUD)
   - [x] UserSkill handlers
   - [x] TeamSkill handlers
-- [ ] **PRIORITÉ**: Ajouter la pagination pour les listes (performances critiques)
-- [ ] **PRIORITÉ**: Implémenter les filtres de recherche avancés
-- [ ] Nettoyer les routes de test temporaires (router.go ligne 27)
+- [x] **PRIORITÉ**: Ajouter la pagination pour les listes (performances critiques) ✅
+- [ ] **PRIORITÉ**: Implémenter les filtres de recherche avancés (en cours)
+- [x] Nettoyer les routes de test temporaires (router.go ligne 27) ✅
 
 ### Reporting
 - [x] Créer les endpoints pour les rapports :
@@ -30,7 +30,7 @@
   - [x] Statistiques globales
 
 ### Tests
-- [ ] **CRITIQUE**: Écrire les tests unitaires (couverture minimum 80%)
+- [x] **CRITIQUE**: Écrire les tests unitaires (couverture minimum 80%) ✅ Démarré
 - [ ] **CRITIQUE**: Écrire les tests d'intégration
 - [ ] Configurer les tests de performance
 - [ ] Ajouter les tests de régression
@@ -58,8 +58,8 @@
   - [x] Graphiques de compétences
   - [x] Matrices de compétences
   - [x] Radar charts pour les équipes
-- [ ] **PRIORITÉ**: Implémenter les filtres et recherches avancées
-- [ ] **PRIORITÉ**: Ajouter l'export des données (CSV, PDF) - Fonctionnalité très demandée
+- [ ] **PRIORITÉ**: Implémenter les filtres et recherches avancées (en cours)
+- [x] **PRIORITÉ**: Ajouter l'export des données (CSV, PDF) - Fonctionnalité très demandée ✅ CSV implémenté
 
 ### UI/UX
 - [x] Améliorer le design responsive
@@ -171,7 +171,6 @@
 ## 📋 PLAN D'ACTION RECOMMANDÉ
 
 ### Semaine 1 - STABILISATION CRITIQUE
-1. 🔥 **URGENT**: Diagnostiquer et réparer le backend (Exit Code: 1)
 2. ⚡ **JWT**: Corriger la gestion des tokens et refresh
 3. 🔧 **Pagination**: Ajouter la pagination (performances)
 

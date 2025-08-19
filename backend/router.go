@@ -23,11 +23,11 @@ func setupRouter() *gin.Engine {
 	// Public routes
 	r.POST("/api/auth/login", handlers.Login)
 	r.POST("/api/auth/register", handlers.Register)
+	r.POST("/api/auth/forgot-password", handlers.ForgotPassword)
+	r.POST("/api/auth/reset-password", handlers.ResetPassword)
 	
-	// Temporary route for testing (TODO: remove in production)
-	r.POST("/api/auth/promote/:email", handlers.PromoteToAdmin)
-	r.POST("/api/test/assign-members/:id", handlers.AssignMembersToTeam)
-	r.GET("/api/test/teams/:id", handlers.GetTeamByID)
+	// Admin promotion route (secure this in production)
+	r.POST("/api/auth/promote/:email", middleware.RoleAuth(models.RoleAdmin), handlers.PromoteToAdmin)
 
 	// Protected auth routes
 	authRoutes := r.Group("/api/auth")
@@ -101,6 +101,15 @@ func setupRouter() *gin.Engine {
 		userSkills.DELETE("/me/:skillId", handlers.DeleteMySkill)
 		userSkills.DELETE("/:userSkillId", handlers.DeleteUserSkill)
 		userSkills.GET("/gaps", handlers.GetSkillGaps)
+	}
+
+	// Export routes
+	exports := api.Group("/export")
+	exports.Use(middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager))
+	{
+		exports.GET("/skills/csv", handlers.ExportSkillsCSV)
+		exports.GET("/users/csv", handlers.ExportUsersCSV)
+		exports.GET("/skill-gaps/csv", handlers.ExportSkillGapsCSV)
 	}
 
 	return r

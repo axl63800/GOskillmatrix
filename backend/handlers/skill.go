@@ -5,12 +5,29 @@ import (
 	"github.com/gin-gonic/gin"
 	"skillmatrix/backend/models"
 	"skillmatrix/backend/config"
+	"skillmatrix/backend/utils"
 )
 
 func GetSkills(c *gin.Context) {
+	// Get pagination parameters
+	params := utils.GetPaginationParams(c)
+	
+	// Build query with search
+	query := config.DB.Model(&models.Skill{})
+	
+	if params.Search != "" {
+		searchPattern := "%" + params.Search + "%"
+		query = query.Where("name ILIKE ? OR description ILIKE ?", searchPattern, searchPattern)
+	}
+	
 	var skills []models.Skill
-	config.DB.Find(&skills)
-	c.JSON(http.StatusOK, skills)
+	result, err := utils.Paginate(query, params, &skills)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch skills"})
+		return
+	}
+	
+	c.JSON(http.StatusOK, result)
 }
 
 func GetSkillByID(c *gin.Context) {
