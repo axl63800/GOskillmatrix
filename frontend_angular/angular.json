@@ -33,7 +33,16 @@
               "@angular/material/prebuilt-themes/indigo-pink.css",
               "src/styles.scss"
             ],
-            "scripts": []
+            "scripts": [],
+            "allowedCommonJsDependencies": [
+              "canvg",
+              "core-js",
+              "raf",
+              "rgbcolor",
+              "file-saver",
+              "html2canvas",
+              "dompurify"
+            ]
           },
           "configurations": {
             "production": {

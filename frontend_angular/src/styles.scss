@@ -4,6 +4,151 @@
 /* Font Awesome */
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
+/* ========================================
+   ACCESSIBILITY STYLES (WCAG 2.1)
+======================================== */
+
+/* Screen reader only content */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 6px;
+  background: #000;
+  color: #fff;
+  padding: 8px;
+  text-decoration: none;
+  border-radius: 4px;
+  z-index: 10000;
+  transform: translateY(-100%);
+  transition: transform 0.3s;
+
+  &:focus {
+    transform: translateY(0%);
+    top: 6px;
+  }
+}
+
+/* Focus indicators */
+button:focus,
+input:focus,
+select:focus,
+textarea:focus,
+a:focus,
+.mat-button:focus,
+.mat-raised-button:focus,
+.mat-icon-button:focus {
+  outline: 3px solid #4285f4 !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .skill-card,
+  .mat-card {
+    border: 2px solid #000 !important;
+  }
+  
+  button,
+  .mat-button,
+  .mat-raised-button {
+    border: 2px solid #000 !important;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Color contrast improvements */
+.error-text {
+  color: #d32f2f !important; /* AA compliant */
+}
+
+.success-text {
+  color: #2e7d32 !important; /* AA compliant */
+}
+
+.warning-text {
+  color: #f57c00 !important; /* AA compliant */
+}
+
+/* Interactive elements minimum size (44px touch target) */
+button,
+.mat-button,
+.mat-icon-button,
+input[type="checkbox"],
+input[type="radio"],
+a {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Form accessibility improvements */
+input:invalid {
+  border-color: #d32f2f;
+  box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.2);
+}
+
+input:valid {
+  border-color: #2e7d32;
+}
+
+/* Required field indicator */
+.required::after {
+  content: " *";
+  color: #d32f2f;
+  font-weight: bold;
+}
+
+.form-field label.required {
+  font-weight: 500;
+}
+
+.login-description {
+  color: #666;
+  margin-bottom: 1.5rem;
+  font-size: 14px;
+}
+
+/* Loading state accessibility */
+.loading-indicator {
+  position: relative;
+  
+  &::after {
+    content: 'Loading...';
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+/* ========================================
+   GLOBAL STYLES
+======================================== */
+
 /* Global styles optimisés pour Skills, Teams, Skill Gap */
 html, body { height: 100%; }
 body { 
