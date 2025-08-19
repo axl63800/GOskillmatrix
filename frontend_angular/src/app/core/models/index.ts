@@ -94,6 +94,15 @@ export interface TeamSkill {
   skill?: Skill;
 }
 
+// User individual skill gap (from /user-skills/gaps)
+export interface UserSkillGap {
+  skill: Skill;
+  currentLevel: number;
+  requiredLevel: number;
+  gap: number;
+}
+
+// Team skill gap (from /teams/:id/skill-gaps) - legacy format
 export interface SkillGap {
   team_id: number;
   team_name: string;

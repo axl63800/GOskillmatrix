@@ -112,12 +112,27 @@ func DeleteUserSkill(c *gin.Context) {
 func GetSkillGaps(c *gin.Context) {
     userID := c.MustGet("userID").(uint)
     
+    // Simple approach: get user first, then job and skills separately
     var user models.User
-    if err := config.DB.Preload("Job.Skills.Skill").First(&user, userID).Error; err != nil {
-        c.JSON(http.StatusNotFound, gin.H{"error": "User or job not found"})
+    if err := config.DB.First(&user, userID).Error; err != nil {
+        c.JSON(http.StatusOK, []interface{}{})
         return
     }
 
+    // Check if user has a job
+    if user.JobID == nil {
+        c.JSON(http.StatusOK, []interface{}{})
+        return
+    }
+
+    // Get job with skills
+    var job models.Job
+    if err := config.DB.Preload("Skills.Skill").First(&job, *user.JobID).Error; err != nil {
+        c.JSON(http.StatusOK, []interface{}{})
+        return
+    }
+
+    // Get user skills
     var userSkills []models.UserSkill
     if err := config.DB.Preload("Skill").Where("user_id = ?", userID).Find(&userSkills).Error; err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not fetch user skills"})
@@ -131,28 +146,26 @@ func GetSkillGaps(c *gin.Context) {
         Gap           int          `json:"gap"`
     }
 
-    gaps := make([]SkillGap, 0) // Initialize as empty slice instead of nil
+    gaps := make([]SkillGap, 0)
     userSkillMap := make(map[uint]models.UserSkill)
     for _, us := range userSkills {
         userSkillMap[us.SkillID] = us
     }
 
-    if user.Job != nil {
-        for _, jobSkill := range user.Job.Skills {
-            userSkill, exists := userSkillMap[jobSkill.SkillID]
-            currentLevel := 0
-            if exists {
-                currentLevel = userSkill.Level
-            }
+    for _, jobSkill := range job.Skills {
+        userSkill, exists := userSkillMap[jobSkill.SkillID]
+        currentLevel := 0
+        if exists {
+            currentLevel = userSkill.Level
+        }
 
-            if currentLevel < jobSkill.MinLevel {
-                gaps = append(gaps, SkillGap{
-                    Skill:         jobSkill.Skill,
-                    CurrentLevel:  currentLevel,
-                    RequiredLevel: jobSkill.MinLevel,
-                    Gap:          jobSkill.MinLevel - currentLevel,
-                })
-            }
+        if currentLevel < jobSkill.MinLevel {
+            gaps = append(gaps, SkillGap{
+                Skill:         jobSkill.Skill,
+                CurrentLevel:  currentLevel,
+                RequiredLevel: jobSkill.MinLevel,
+                Gap:          jobSkill.MinLevel - currentLevel,
+            })
         }
     }
 

@@ -3,8 +3,11 @@
     <div class="header-content">
       <div class="title-section">
         <i class="fas fa-chart-line header-icon"></i>
-        <h1 class="page-title">Skill Gap Analysis</h1>
+        <h1 class="page-title">Team Skill Gap Analysis</h1>
         <div class="count-badge gaps-badge">{{ totalGaps }} gaps found</div>
+      </div>
+      <div class="page-description">
+        <p><strong>Team Analysis:</strong> Shows gaps between required skills for teams vs. available team member skills. This helps with resource planning and training priorities.</p>
       </div>
       <button (click)="refreshData()" class="action-button">
         <i class="fas fa-sync-alt"></i>
@@ -56,7 +59,7 @@
   <div class="chart-section">
     <div class="modern-card">
       <div class="card-header-gradient">
-        <h3 class="card-title">Skill Gap Overview by Team</h3>
+        <h3 class="card-title">Team Skill Requirements vs Current Levels</h3>
       </div>
       <div class="card-content">
         <div class="chart-container" *ngIf="chartData">
@@ -78,7 +81,7 @@
   <div class="table-section">
     <div class="modern-card">
       <div class="card-header-gradient">
-        <h3 class="card-title">Detailed Skill Gap Analysis</h3>
+        <h3 class="card-title">Detailed Team Skill Gap Analysis</h3>
       </div>
       <div class="card-content">
         <div class="table-container">

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Skill, UserSkill, TeamSkill, SkillGap, ApiResponse } from '../models';
+import { Skill, UserSkill, TeamSkill, UserSkillGap, ApiResponse } from '../models';
 
 @Injectable({
   providedIn: 'root'
@@ -72,7 +72,7 @@ export class SkillService {
   }
 
   // Skill Gap Analysis
-  getMySkillGaps(): Observable<SkillGap[]> {
-    return this.http.get<SkillGap[]>(`${this.API_URL}/user-skills/gaps`);
+  getMySkillGaps(): Observable<UserSkillGap[]> {
+    return this.http.get<UserSkillGap[]>(`${this.API_URL}/user-skills/gaps`);
   }
 }

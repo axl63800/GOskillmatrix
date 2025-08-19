@@ -69,7 +69,31 @@
               <option value="name-desc">Name (Z-A)</option>
               <option value="date">Newest First</option>
               <option value="date-desc">Oldest First</option>
+              <option value="level">Level (Low to High)</option>
+              <option value="level-desc">Level (High to Low)</option>
             </select>
+          </div>
+
+          <!-- Level Filters -->
+          <div class="level-filters">
+            <div class="level-field">
+              <label for="min-level-select">Min Level</label>
+              <select id="min-level-select" [(ngModel)]="selectedMinLevel" (change)="applyFilters()">
+                <option value="">Any</option>
+                <option *ngFor="let level of skillLevels" [value]="level">
+                  Level {{ level }}
+                </option>
+              </select>
+            </div>
+            <div class="level-field">
+              <label for="max-level-select">Max Level</label>
+              <select id="max-level-select" [(ngModel)]="selectedMaxLevel" (change)="applyFilters()">
+                <option value="">Any</option>
+                <option *ngFor="let level of skillLevels" [value]="level">
+                  Level {{ level }}
+                </option>
+              </select>
+            </div>
           </div>
 
           <!-- Clear Filters -->
@@ -77,6 +101,32 @@
             <i class="fas fa-times"></i>
             Clear Filters
           </button>
+
+          <!-- Export Options -->
+          <div class="export-buttons">
+            <div class="dropdown-container">
+              <button class="export-btn action-button primary" [class.dropdown-open]="showExportDropdown" (click)="showExportDropdown = !showExportDropdown">
+                <i class="fas fa-download"></i>
+                Export
+                <i class="fas fa-chevron-down dropdown-arrow"></i>
+              </button>
+              
+              <div class="dropdown-menu" *ngIf="showExportDropdown">
+                <button (click)="exportToPDF(); showExportDropdown = false" class="dropdown-item">
+                  <i class="fas fa-file-pdf"></i>
+                  Export to PDF
+                </button>
+                <button (click)="exportToExcel(); showExportDropdown = false" class="dropdown-item">
+                  <i class="fas fa-file-excel"></i>
+                  Export to Excel
+                </button>
+                <button (click)="exportToCSV(); showExportDropdown = false" class="dropdown-item">
+                  <i class="fas fa-file-csv"></i>
+                  Export to CSV
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Active Filters Display -->
@@ -90,6 +140,14 @@
             <div class="filter-chip" *ngIf="selectedCategory">
               Category: {{ selectedCategory }}
               <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearCategory()"></i>
+            </div>
+            <div class="filter-chip" *ngIf="selectedMinLevel !== null">
+              Min Level: {{ selectedMinLevel }}
+              <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearLevelFilters()"></i>
+            </div>
+            <div class="filter-chip" *ngIf="selectedMaxLevel !== null">
+              Max Level: {{ selectedMaxLevel }}
+              <i class="fas fa-times" style="margin-left: 8px; cursor: pointer;" (click)="clearLevelFilters()"></i>
             </div>
           </div>
         </div>
@@ -134,7 +192,7 @@
   </div>
 
   <div class="skills-grid">
-    <div *ngFor="let skill of filteredSkills" class="skill-card modern-card" [ngClass]="getSkillCategoryClass(skill)">
+    <div *ngFor="let skill of paginatedSkills" class="skill-card modern-card" [ngClass]="getSkillCategoryClass(skill)">
       <!-- Normal View -->
       <div *ngIf="editingSkill?.ID !== skill.ID">
         <div class="skill-header" [ngClass]="getSkillHeaderClass(skill)">
@@ -156,6 +214,10 @@
             <div class="stat-item">
               <i class="fas fa-chart-line"></i>
               <span>{{ getSkillPopularity(skill.name) }}</span>
+            </div>
+            <div class="stat-item">
+              <i class="fas fa-star"></i>
+              <span>Level {{ getSimulatedSkillLevel(skill) }}/5</span>
             </div>
           </div>
           
@@ -196,6 +258,51 @@
           <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
           <button type="button" class="btn btn-primary" (click)="saveSkill()" [disabled]="!editingSkill!.name.trim()">Save Changes</button>
         </div>
+      </div>
+    </div>
+    
+    <!-- Pagination Controls -->
+    <div class="pagination-container" *ngIf="filteredSkills.length > itemsPerPage">
+      <div class="pagination-info">
+        <span>Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} - {{ Math.min(currentPage * itemsPerPage, filteredSkills.length) }} of {{ filteredSkills.length }} skills</span>
+        
+        <div class="items-per-page">
+          <label for="items-per-page">Items per page:</label>
+          <select id="items-per-page" [(ngModel)]="itemsPerPage" (change)="changeItemsPerPage(itemsPerPage)">
+            <option value="6">6</option>
+            <option value="12">12</option>
+            <option value="24">24</option>
+            <option value="48">48</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="pagination-controls">
+        <button 
+          class="page-button" 
+          [disabled]="currentPage === 1" 
+          (click)="previousPage()">
+          <i class="fas fa-chevron-left"></i>
+          Previous
+        </button>
+        
+        <div class="page-numbers">
+          <button 
+            *ngFor="let page of getPageNumbers()" 
+            class="page-number" 
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)">
+            {{ page }}
+          </button>
+        </div>
+        
+        <button 
+          class="page-button" 
+          [disabled]="currentPage === totalPages" 
+          (click)="nextPage()">
+          Next
+          <i class="fas fa-chevron-right"></i>
+        </button>
       </div>
     </div>
     

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SkillService } from '../../core/services/skill.service';
 import { PermissionService } from '../../core/services/permission.service';
+import { ExportService } from '../../services/export.service';
 import { Skill } from '../../core/models';
 
 @Component({
@@ -16,6 +17,7 @@ import { Skill } from '../../core/models';
   styleUrls: ['./skills.component.scss']
 })
 export class SkillsComponent implements OnInit {
+  Math = Math; // Pour utiliser Math dans le template
   skills: Skill[] = [];
   filteredSkills: Skill[] = [];
   displayedColumns: string[] = ['name', 'description', 'createdAt', 'actions'];
@@ -23,8 +25,20 @@ export class SkillsComponent implements OnInit {
   // Filter properties
   searchTerm: string = '';
   selectedCategory: string = '';
+  selectedMinLevel: number | null = null;
+  selectedMaxLevel: number | null = null;
   sortBy: string = 'name';
   skillCategories: string[] = [];
+  skillLevels: number[] = [1, 2, 3, 4, 5];
+
+  // Pagination properties
+  currentPage: number = 1;
+  itemsPerPage: number = 12;
+  totalPages: number = 1;
+  paginatedSkills: Skill[] = [];
+
+  // UI state
+  showExportDropdown: boolean = false;
 
   // Edit form properties
   editingSkill: Skill | null = null;
@@ -36,7 +50,8 @@ export class SkillsComponent implements OnInit {
 
   constructor(
     private skillService: SkillService,
-    public permissionService: PermissionService
+    public permissionService: PermissionService,
+    private exportService: ExportService
   ) {}
 
   ngOnInit(): void {
@@ -118,6 +133,16 @@ export class SkillsComponent implements OnInit {
       });
     }
 
+    // Apply level filters (simulated based on skill complexity)
+    if (this.selectedMinLevel !== null || this.selectedMaxLevel !== null) {
+      filtered = filtered.filter(skill => {
+        const simulatedLevel = this.getSimulatedSkillLevel(skill);
+        const minCheck = this.selectedMinLevel === null || simulatedLevel >= this.selectedMinLevel;
+        const maxCheck = this.selectedMaxLevel === null || simulatedLevel <= this.selectedMaxLevel;
+        return minCheck && maxCheck;
+      });
+    }
+
     // Apply sorting
     switch (this.sortBy) {
       case 'name':
@@ -132,14 +157,104 @@ export class SkillsComponent implements OnInit {
       case 'date-desc':
         filtered.sort((a, b) => new Date(a.CreatedAt || 0).getTime() - new Date(b.CreatedAt || 0).getTime());
         break;
+      case 'level':
+        filtered.sort((a, b) => this.getSimulatedSkillLevel(a) - this.getSimulatedSkillLevel(b));
+        break;
+      case 'level-desc':
+        filtered.sort((a, b) => this.getSimulatedSkillLevel(b) - this.getSimulatedSkillLevel(a));
+        break;
     }
 
     this.filteredSkills = filtered;
+    this.currentPage = 1; // Reset to first page
+    this.updatePagination();
+  }
+
+  updatePagination(): void {
+    this.totalPages = Math.ceil(this.filteredSkills.length / this.itemsPerPage);
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    const endIndex = startIndex + this.itemsPerPage;
+    this.paginatedSkills = this.filteredSkills.slice(startIndex, endIndex);
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+      this.updatePagination();
+    }
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage + 1);
+  }
+
+  previousPage(): void {
+    this.goToPage(this.currentPage - 1);
+  }
+
+  getPageNumbers(): number[] {
+    const pages: number[] = [];
+    const maxPagesToShow = 5;
+    const startPage = Math.max(1, this.currentPage - Math.floor(maxPagesToShow / 2));
+    const endPage = Math.min(this.totalPages, startPage + maxPagesToShow - 1);
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+    return pages;
+  }
+
+  changeItemsPerPage(items: number): void {
+    this.itemsPerPage = items;
+    this.currentPage = 1;
+    this.updatePagination();
+  }
+
+  // Export methods
+  exportToPDF(): void {
+    const skillsToExport = this.filteredSkills.length > 0 ? this.filteredSkills : this.skills;
+    const title = this.getExportTitle();
+    this.exportService.exportSkillsToPDF(skillsToExport, title);
+  }
+
+  exportToExcel(): void {
+    const skillsToExport = this.filteredSkills.length > 0 ? this.filteredSkills : this.skills;
+    const filename = this.getExportFilename();
+    this.exportService.exportSkillsToExcel(skillsToExport, filename);
+  }
+
+  exportToCSV(): void {
+    const skillsToExport = this.filteredSkills.length > 0 ? this.filteredSkills : this.skills;
+    const filename = this.getExportFilename();
+    this.exportService.exportSkillsToCSV(skillsToExport, filename);
+  }
+
+  private getExportTitle(): string {
+    const filters = [];
+    if (this.searchTerm) filters.push(`search: "${this.searchTerm}"`);
+    if (this.selectedCategory) filters.push(`category: ${this.selectedCategory}`);
+    if (this.selectedMinLevel !== null) filters.push(`min level: ${this.selectedMinLevel}`);
+    if (this.selectedMaxLevel !== null) filters.push(`max level: ${this.selectedMaxLevel}`);
+    
+    const filterText = filters.length > 0 ? ` (${filters.join(', ')})` : '';
+    return `Skills Report${filterText}`;
+  }
+
+  private getExportFilename(): string {
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filters = [];
+    if (this.searchTerm) filters.push('filtered');
+    if (this.selectedCategory) filters.push(this.selectedCategory.toLowerCase());
+    
+    const filterText = filters.length > 0 ? `-${filters.join('-')}` : '';
+    return `skills-export${filterText}-${timestamp}`;
   }
 
   clearFilters(): void {
     this.searchTerm = '';
     this.selectedCategory = '';
+    this.selectedMinLevel = null;
+    this.selectedMaxLevel = null;
     this.sortBy = 'name';
     this.applyFilters();
   }
@@ -154,8 +269,14 @@ export class SkillsComponent implements OnInit {
     this.applyFilters();
   }
 
+  clearLevelFilters(): void {
+    this.selectedMinLevel = null;
+    this.selectedMaxLevel = null;
+    this.applyFilters();
+  }
+
   hasActiveFilters(): boolean {
-    return !!(this.searchTerm || this.selectedCategory);
+    return !!(this.searchTerm || this.selectedCategory || this.selectedMinLevel !== null || this.selectedMaxLevel !== null);
   }
 
   getSkillCategory(skill: Skill): string {
@@ -331,5 +452,36 @@ export class SkillsComponent implements OnInit {
     }
     
     return 65; // Default complexity
+  }
+
+  getSimulatedSkillLevel(skill: Skill): number {
+    // Simulate skill difficulty level based on skill characteristics
+    const complexity = this.getSkillComplexity(skill.name);
+    const category = this.getSkillCategory(skill);
+    
+    // Base level calculation
+    let level = 3; // Default middle level
+    
+    // Adjust based on complexity
+    if (complexity >= 90) level = 5;
+    else if (complexity >= 80) level = 4;
+    else if (complexity >= 70) level = 3;
+    else if (complexity >= 50) level = 2;
+    else level = 1;
+    
+    // Adjust based on category
+    switch (category) {
+      case 'programming':
+        level = Math.min(5, level + 1); // Programming skills are generally advanced
+        break;
+      case 'management':
+        level = Math.max(3, level); // Management skills are mid to high level
+        break;
+      case 'communication':
+        level = Math.max(1, level - 1); // Communication skills often start easier
+        break;
+    }
+    
+    return Math.max(1, Math.min(5, level)); // Ensure level is between 1-5
   }
 }

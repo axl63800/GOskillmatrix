@@ -16,7 +16,7 @@ import { TeamService } from '../../core/services/team.service';
 import { SkillService } from '../../core/services/skill.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PermissionService } from '../../core/services/permission.service';
-import { Team, Skill, SkillGap, ApiResponse } from '../../core/models';
+import { Team, Skill, UserSkillGap, ApiResponse } from '../../core/models';
 
 // Register Chart.js components
 Chart.register(...registerables);
@@ -42,6 +42,9 @@ export class DashboardComponent implements OnInit {
   skillGapCount = 0;
   totalMembers = 0;
   hasJob = false;
+  
+  // Loading states
+  isLoadingSkillGaps = true;
   
   // Cached calculated values to prevent ExpressionChangedAfterItHasBeenCheckedError
   activeTeamsPercentage = 0;
@@ -200,26 +203,97 @@ export class DashboardComponent implements OnInit {
     });
 
     // Load skill gaps
+    this.isLoadingSkillGaps = true;
     this.skillService.getMySkillGaps().subscribe({
       next: (response: any) => {
         console.log('Skill gaps response:', response);
+        console.log('Response type:', typeof response);
+        console.log('Is array:', Array.isArray(response));
+        
         // Handle both ApiResponse<T> format and direct array
         const skillGaps = Array.isArray(response) ? response : (response?.data || []);
+        console.log('Processed skill gaps:', skillGaps);
+        
         this.skillGapCount = skillGaps.length;
         this.hasJob = skillGaps.length > 0 || (Array.isArray(response) && response.length >= 0);
-        this.prepareChartData(skillGaps);
+        
+        // Log first gap to check structure
+        if (skillGaps.length > 0) {
+          console.log('First skill gap structure:', skillGaps[0]);
+          console.log('Skill name:', skillGaps[0]?.skill?.name);
+          console.log('Gap value:', skillGaps[0]?.gap);
+          this.prepareChartData(skillGaps);
+        } else {
+          // If no skill gaps, show user skills instead
+          console.log('No skill gaps found, loading user skills for visualization...');
+          this.loadUserSkillsForChart();
+        }
+        
+        this.isLoadingSkillGaps = false;
         this.updateCalculatedValues();
         this.cdr.markForCheck();
       },
       error: (error: any) => {
         console.error('Error loading skill gaps:', error);
+        console.log('Error status:', error.status);
+        console.log('Error message:', error.error?.error);
+        
         // Check if error is due to no job assigned
         if (error.status === 404 || error.error?.error?.includes('job not found')) {
           this.hasJob = false;
+          console.log('No job assigned to user, loading user skills...');
+          this.loadUserSkillsForChart();
+        } else {
+          this.skillGapCount = 0;
+          this.prepareChartData([]);
         }
+        this.isLoadingSkillGaps = false;
+        this.updateCalculatedValues();
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private loadUserSkillsForChart(): void {
+    // Load user skills when no job is assigned
+    this.skillService.getMySkills().subscribe({
+      next: (userSkills: any[]) => {
+        console.log('User skills for chart:', userSkills);
+        console.log('User skills count:', userSkills?.length);
+        
+        if (userSkills && userSkills.length > 0) {
+          // Convert user skills to a chart-friendly format
+          const chartData = userSkills.map(us => {
+            const gapValue = Math.max(0, 5 - us.level);
+            console.log(`Processing skill: ${us.skill?.name}, level: ${us.level}, gap: ${gapValue}`);
+            return {
+              skill: us.skill,
+              currentLevel: us.level,
+              requiredLevel: 5, // Max level as reference
+              gap: gapValue // Gap to max level
+            };
+          });
+          
+          console.log('Chart data prepared:', chartData);
+          console.log('Chart data length:', chartData.length);
+          
+          this.skillGapCount = chartData.filter(item => item.gap > 0).length;
+          console.log('Skills with gaps > 0:', this.skillGapCount);
+          
+          this.prepareChartData(chartData);
+        } else {
+          console.log('No user skills found, showing empty chart');
+          this.skillGapCount = 0;
+          this.prepareChartData([]);
+        }
+        this.isLoadingSkillGaps = false;
+        this.cdr.markForCheck();
+      },
+      error: (error: any) => {
+        console.error('Error loading user skills:', error);
         this.skillGapCount = 0;
         this.prepareChartData([]);
-        this.updateCalculatedValues();
+        this.isLoadingSkillGaps = false;
         this.cdr.markForCheck();
       }
     });
@@ -237,9 +311,15 @@ export class DashboardComponent implements OnInit {
     return 'High';
   }
 
-  private prepareChartData(skillGaps: SkillGap[]): void {
+  private prepareChartData(skillGaps: UserSkillGap[]): void {
+    console.log('prepareChartData called with:', skillGaps);
+    console.log('skillGaps type:', typeof skillGaps);
+    console.log('skillGaps is array:', Array.isArray(skillGaps));
+    console.log('skillGaps length:', skillGaps?.length);
+    
     // Ensure skillGaps is an array and has data
     if (!skillGaps || !Array.isArray(skillGaps) || skillGaps.length === 0) {
+      console.log('No skill gaps data, showing "No Data" chart');
       this.skillGapChartData = {
         labels: ['No Data'],
         datasets: [
@@ -252,11 +332,26 @@ export class DashboardComponent implements OnInit {
           }
         ]
       };
+      console.log('Chart data set to "No Data":', this.skillGapChartData);
+      this.cdr.markForCheck();
       return;
     }
 
-    const skillNames = skillGaps.map(gap => gap?.skill_name || 'Unknown Skill');
-    const gapValues = skillGaps.map(gap => gap?.gap || 0);
+    // Extract skill names and gap values correctly from the API response
+    const skillNames = skillGaps.map((gap, index) => {
+      const name = gap?.skill?.name || 'Unknown Skill';
+      console.log(`Skill ${index}: ${name}`);
+      return name;
+    });
+    
+    const gapValues = skillGaps.map((gap, index) => {
+      const value = gap?.gap || 0;
+      console.log(`Gap ${index}: ${value}`);
+      return value;
+    });
+
+    console.log('Final skill names:', skillNames);
+    console.log('Final gap values:', gapValues);
 
     this.skillGapChartData = {
       labels: skillNames,
@@ -270,6 +365,12 @@ export class DashboardComponent implements OnInit {
         }
       ]
     };
+    
+    console.log('Final chart data:', this.skillGapChartData);
+    console.log('skillGapChartData assigned:', !!this.skillGapChartData);
+    
+    // Force change detection
+    this.cdr.markForCheck();
   }
 
   // Navigation methods for stat cards

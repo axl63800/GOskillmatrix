@@ -1,4 +1,20 @@
 /* Styles spécifiques Skill Gap - ultra optimisés */
+
+.page-description {
+  margin: 10px 0 20px 0;
+  
+  p {
+    color: #666;
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.4;
+    
+    strong {
+      color: #333;
+    }
+  }
+}
+
 .chart-container {
   height: 400px;
   width: 100%;

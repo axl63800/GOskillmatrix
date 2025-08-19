@@ -43,7 +43,7 @@
           </div>
           <div class="stat-info">
             <h2>{{ skillGapCount }}</h2>
-            <p>Skill Gaps</p>
+            <p>My Skill Gaps</p>
             <small>{{ gapSeverity }} priority</small>
           </div>
         </div>
@@ -70,7 +70,7 @@
   <div class="charts-section">
     <mat-card class="chart-card">
       <mat-card-header>
-        <mat-card-title>Skill Gap Overview</mat-card-title>
+        <mat-card-title>My Skill Gaps (Job Requirements)</mat-card-title>
       </mat-card-header>
       <mat-card-content>
         <div class="chart-container" *ngIf="skillGapChartData && skillGapCount > 0">
@@ -83,12 +83,17 @@
         </div>
         <div *ngIf="skillGapChartData && skillGapCount === 0" class="no-data-message">
           <mat-icon>check_circle</mat-icon>
-          <p>No skill gaps detected!</p>
-          <small>{{ hasJob ? 'You meet all requirements for your current job.' : 'You need to be assigned to a job to see skill gaps.' }}</small>
+          <p>No personal skill gaps detected!</p>
+          <small>{{ hasJob ? 'You meet all requirements for your current job. Check "Team Gaps" for team-level analysis.' : 'You need to be assigned to a job to see personal skill gaps.' }}</small>
         </div>
-        <div *ngIf="!skillGapChartData" class="loading-message">
+        <div *ngIf="isLoadingSkillGaps" class="loading-message">
           <mat-icon>hourglass_empty</mat-icon>
-          <p>Loading skill gaps...</p>
+          <p>Loading personal skill gaps...</p>
+        </div>
+        <div *ngIf="!isLoadingSkillGaps && !skillGapChartData" class="error-message">
+          <mat-icon>error</mat-icon>
+          <p>Error loading personal skill gaps</p>
+          <small>Please refresh the page</small>
         </div>
       </mat-card-content>
     </mat-card>
@@ -111,7 +116,7 @@
       </button>
       <button mat-raised-button color="warn" routerLink="/skill-gap">
         <i class="fas fa-chart-bar"></i>
-        View Skill Gaps
+        View Team Gaps
       </button>
     </div>
   </div>
