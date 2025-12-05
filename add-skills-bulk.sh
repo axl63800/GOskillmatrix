@@ -2,6 +2,10 @@
 
 echo -e "\033[32m=== Adding Skills in Bulk ===\033[0m"
 
+# NOTE: These skills are now seeded automatically when the backend starts
+# (see backend/config/seed_skills.go). Keep this script handy for refreshing
+# existing databases or for manual sync operations in external environments.
+
 # List of all skills to add
 skills_to_add=(
     ".Net (+ .Net Core)"

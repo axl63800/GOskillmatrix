@@ -2,11 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { User } from '../models/index';
+import { User, PaginatedResponse } from '../models/index';
 
 export interface UpdateUserRoleRequest {
   roles: string[];
 }
+
+type UsersApiResponse = User[] | PaginatedResponse<User>;
 
 @Injectable({
   providedIn: 'root'
@@ -25,13 +27,22 @@ export class UserService {
   }
 
   private normalizeUsers(users: any[]): User[] {
+    if (!Array.isArray(users)) {
+      return [];
+    }
     return users.map(user => this.normalizeUser(user));
   }
 
   // Obtenir tous les utilisateurs
   getUsers(): Observable<User[]> {
-    return this.http.get<any[]>(`${this.API_URL}/users`)
-      .pipe(map(users => this.normalizeUsers(users)));
+    return this.http.get<UsersApiResponse>(`${this.API_URL}/users`)
+      .pipe(map((response) => {
+        if (Array.isArray(response)) {
+          return this.normalizeUsers(response);
+        }
+
+        return this.normalizeUsers(response?.data ?? []);
+      }));
   }
 
   // Obtenir un utilisateur par ID
