@@ -1,11 +1,12 @@
 package main
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/gin-contrib/cors"
 	"skillmatrix/backend/handlers"
 	"skillmatrix/backend/middleware"
 	"skillmatrix/backend/models"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
 )
 
 func setupRouter() *gin.Engine {
@@ -25,9 +26,9 @@ func setupRouter() *gin.Engine {
 	r.POST("/api/auth/register", handlers.Register)
 	r.POST("/api/auth/forgot-password", handlers.ForgotPassword)
 	r.POST("/api/auth/reset-password", handlers.ResetPassword)
-	
+
 	// Admin promotion route (secure this in production)
-	r.POST("/api/auth/promote/:email", middleware.RoleAuth(models.RoleAdmin), handlers.PromoteToAdmin)
+	r.POST("/api/auth/promote/:email", middleware.AuthMiddleware(), middleware.RoleAuth(models.RoleAdmin), handlers.PromoteToAdmin)
 
 	// Protected auth routes
 	authRoutes := r.Group("/api/auth")
@@ -81,7 +82,7 @@ func setupRouter() *gin.Engine {
 		teams.GET("/:id/skills", handlers.GetTeamSkills)
 		teams.GET("/:id/skills/comparison", handlers.GetTeamSkillComparison)
 		teams.GET("/:id/skill-gaps", handlers.GetTeamSkillGaps)
-		
+
 		// Temporary endpoint for testing
 		teams.POST("/:id/assign-members", middleware.RoleAuth(models.RoleAdmin, models.RoleSkillManager, models.RoleTeamManager), handlers.AssignMembersToTeam)
 	}

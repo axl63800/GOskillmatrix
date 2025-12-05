@@ -10,40 +10,26 @@ import (
 
 // LoadEnv loads environment variables from config.env file first, then from OS environment
 func LoadEnv() {
-	// Try to load from config.env file first
-	configPath := "config.env"
-	
-	// Check if config.env exists in current directory
-	if _, err := os.Stat(configPath); err == nil {
-		err := godotenv.Load(configPath)
-		if err != nil {
-			log.Printf("Warning: Error loading %s file: %v", configPath, err)
-		} else {
-			log.Printf("Loaded environment variables from %s", configPath)
-		}
-	} else {
-		// Try to find config.env in parent directories or common locations
-		possiblePaths := []string{
-			"../config.env",
-			"../../config.env",
-			filepath.Join(".", "config.env"),
-		}
-		
-		loaded := false
-		for _, path := range possiblePaths {
+	files := []string{"config.env", ".env"}
+	roots := []string{".", "..", "../.."}
+	loaded := false
+
+	for _, root := range roots {
+		for _, file := range files {
+			path := filepath.Clean(filepath.Join(root, file))
 			if _, err := os.Stat(path); err == nil {
-				err := godotenv.Load(path)
-				if err == nil {
+				if err := godotenv.Overload(path); err != nil {
+					log.Printf("Warning: could not load %s: %v", path, err)
+				} else {
 					log.Printf("Loaded environment variables from %s", path)
 					loaded = true
-					break
 				}
 			}
 		}
-		
-		if !loaded {
-			log.Printf("No config.env file found, using OS environment variables only")
-		}
+	}
+
+	if !loaded {
+		log.Printf("No config.env/.env file found, using OS environment variables only")
 	}
 }
 
