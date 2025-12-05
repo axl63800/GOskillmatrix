@@ -37,6 +37,19 @@ export class SkillService {
 
   constructor(private http: HttpClient) {}
 
+  private normalizeNumberParam(value?: number | string | null): number | undefined {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+
+    if (typeof value === 'string') {
+      const parsed = parseInt(value, 10);
+      return Number.isNaN(parsed) ? undefined : parsed;
+    }
+
+    return value;
+  }
+
   // Skills CRUD
   getSkills(searchParams?: { search?: string; category?: string; sort?: string; page?: number; pageSize?: number }): Observable<Skill[] | SearchResult<Skill>> {
     let params = new HttpParams();
@@ -46,7 +59,7 @@ export class SkillService {
       if (searchParams.category) params = params.set('category', searchParams.category);
       if (searchParams.sort) params = params.set('sort', searchParams.sort);
       if (searchParams.page) params = params.set('page', searchParams.page.toString());
-      if (searchParams.pageSize) params = params.set('page_size', searchParams.pageSize.toString());
+      if (searchParams.pageSize) params = params.set('pageSize', searchParams.pageSize.toString());
     }
     
     return this.http.get<Skill[] | SearchResult<Skill>>(`${this.API_URL}/skills`, { params });
@@ -54,7 +67,20 @@ export class SkillService {
 
   // Advanced search with POST for complex queries
   searchSkillsAdvanced(searchParams: AdvancedSearchParams): Observable<SearchResult<Skill>> {
-    return this.http.post<SearchResult<Skill>>(`${this.API_URL}/skills/search`, searchParams);
+    const payload = {
+      query: searchParams.query,
+      categories: searchParams.categories,
+      date_from: searchParams.dateFrom,
+      date_to: searchParams.dateTo,
+      sort_by: searchParams.sortBy,
+      sort_order: searchParams.sortOrder,
+      page: this.normalizeNumberParam(searchParams.page),
+      page_size: this.normalizeNumberParam(searchParams.pageSize),
+      exact_match: searchParams.exactMatch,
+      search_fields: searchParams.searchFields
+    };
+
+    return this.http.post<SearchResult<Skill>>(`${this.API_URL}/skills/search`, payload);
   }
 
   // Get available categories

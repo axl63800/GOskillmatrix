@@ -171,11 +171,11 @@ import { AdvancedSearchParams } from '../../../core/services/skill.service';
               class="filter-select"
               [(ngModel)]="filters.pageSize"
               (change)="onFiltersChange()">
-              <option value="6">6 per page</option>
-              <option value="12">12 per page</option>
-              <option value="24">24 per page</option>
-              <option value="48">48 per page</option>
-              <option value="100">100 per page</option>
+              <option [ngValue]="6">6 per page</option>
+              <option [ngValue]="12">12 per page</option>
+              <option [ngValue]="24">24 per page</option>
+              <option [ngValue]="48">48 per page</option>
+              <option [ngValue]="100">100 per page</option>
             </select>
           </div>
         </div>
