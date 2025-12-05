@@ -1,10 +1,10 @@
 package config
 
 import (
-	"errors"
 	"log"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"skillmatrix/backend/models"
 )
 
@@ -204,20 +204,41 @@ var defaultSkills = []string{
 }
 
 func seedSkills(db *gorm.DB) error {
+	var existing []struct {
+		Name string
+	}
+
+	if err := db.Model(&models.Skill{}).
+		Where("name IN ?", defaultSkills).
+		Find(&existing).Error; err != nil {
+		return err
+	}
+
+	existingSet := make(map[string]struct{}, len(existing))
+	for _, skill := range existing {
+		existingSet[skill.Name] = struct{}{}
+	}
+
+	newSkills := make([]models.Skill, 0, len(defaultSkills)-len(existingSet))
 	for _, skillName := range defaultSkills {
-		var skill models.Skill
-		err := db.Where("name = ?", skillName).First(&skill).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			skill = models.Skill{Name: skillName, Description: defaultSkillDescription}
-			if createErr := db.Create(&skill).Error; createErr != nil {
-				return createErr
-			}
-			log.Printf("Seeded default skill: %s", skillName)
+		if _, found := existingSet[skillName]; found {
 			continue
 		}
-		if err != nil {
-			return err
-		}
+		newSkills = append(newSkills, models.Skill{
+			Name:        skillName,
+			Description: defaultSkillDescription,
+		})
 	}
+
+	if len(newSkills) == 0 {
+		log.Printf("Default skills already seeded (%d entries).", len(existingSet))
+		return nil
+	}
+
+	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&newSkills).Error; err != nil {
+		return err
+	}
+
+	log.Printf("Seeded %d default skills (out of %d).", len(newSkills), len(defaultSkills))
 	return nil
 }

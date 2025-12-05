@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SkillService, AdvancedSearchParams, SearchResult } from '../../core/services/skill.service';
@@ -16,10 +16,10 @@ import { Skill } from '../../core/models';
     AdvancedFiltersComponent
   ],
   templateUrl: './skills.component.html',
-  styleUrls: ['./skills.component.scss']
+  styleUrls: ['./skills.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SkillsComponent implements OnInit {
-  Math = Math; // Pour utiliser Math dans le template
   skills: Skill[] = [];
   filteredSkills: Skill[] = [];
   displayedColumns: string[] = ['name', 'description', 'createdAt', 'actions'];
@@ -29,15 +29,6 @@ export class SkillsComponent implements OnInit {
   currentSearchParams: AdvancedSearchParams = {};
   searchResult: SearchResult<Skill> | null = null;
   availableCategories: string[] = [];
-  
-  // Legacy filter properties (kept for basic filtering)
-  searchTerm: string = '';
-  selectedCategory: string = '';
-  selectedMinLevel: number | null = null;
-  selectedMaxLevel: number | null = null;
-  sortBy: string = 'name';
-  skillCategories: string[] = [];
-  skillLevels: number[] = [1, 2, 3, 4, 5];
 
   // Pagination properties
   currentPage: number = 1;
@@ -57,10 +48,27 @@ export class SkillsComponent implements OnInit {
     description: ''
   };
 
+  private readonly complexityMap: Record<string, number> = {
+    'javascript': 70,
+    'angular': 85,
+    'react': 75,
+    'go': 80,
+    'postgresql': 75,
+    'docker': 90,
+    'python': 60,
+    'java': 85,
+    'css': 50,
+    'html': 30
+  };
+
+  private categoryCache = new Map<number, string>();
+  private complexityCache = new Map<string, number>();
+
   constructor(
     private skillService: SkillService,
     public permissionService: PermissionService,
-    private exportService: ExportService
+    private exportService: ExportService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -72,9 +80,11 @@ export class SkillsComponent implements OnInit {
     this.skillService.getSkillCategories().subscribe({
       next: (response) => {
         this.availableCategories = response.categories || [];
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error loading categories:', error);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -90,13 +100,17 @@ export class SkillsComponent implements OnInit {
           this.skills = result.data || [];
           this.searchResult = result;
         }
-        this.extractCategories();
-        this.applyFilters();
+        this.categoryCache.clear();
+        this.filteredSkills = [...this.skills];
+        this.currentPage = 1;
+        this.updatePagination();
         console.log('Skills loaded:', this.skills);
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error loading skills:', error);
         alert('Error loading skills');
+        this.cdr.markForCheck();
       }
     });
   }
@@ -114,6 +128,7 @@ export class SkillsComponent implements OnInit {
         this.totalPages = result.total_pages || 1;
         this.currentPage = result.page || 1;
         this.itemsPerPage = result.page_size || 12;
+        this.categoryCache.clear();
         
         // For advanced search, use results directly (server-side pagination)
         this.paginatedSkills = this.skills;
@@ -121,11 +136,13 @@ export class SkillsComponent implements OnInit {
         this.isLoadingSearch = false;
         
         console.log('Advanced search results:', result);
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error in advanced search:', error);
         this.isLoadingSearch = false;
         alert('Error performing advanced search');
+        this.cdr.markForCheck();
       }
     });
   }
@@ -138,108 +155,12 @@ export class SkillsComponent implements OnInit {
     this.loadSkills();
   }
 
-  extractCategories(): void {
-    // Extract unique categories from skill descriptions or create basic categories
-    const categories = new Set<string>();
-    
-    this.skills.forEach(skill => {
-      const category = this.getSkillCategory(skill);
-      switch (category) {
-        case 'programming':
-          categories.add('Programming');
-          break;
-        case 'design':
-          categories.add('Design');
-          break;
-        case 'management':
-          categories.add('Management');
-          break;
-        case 'communication':
-          categories.add('Communication');
-          break;
-        case 'analysis':
-          categories.add('Analysis');
-          break;
-        default:
-          categories.add('Technical');
-          break;
-      }
-    });
-    
-    this.skillCategories = Array.from(categories).sort();
-  }
-
-  applyFilters(): void {
-    let filtered = [...this.skills];
-
-    // Apply search filter
-    if (this.searchTerm) {
-      const term = this.searchTerm.toLowerCase();
-      filtered = filtered.filter(skill => 
-        skill.name.toLowerCase().includes(term) || 
-        (skill.description && skill.description.toLowerCase().includes(term))
-      );
-    }
-
-    // Apply category filter
-    if (this.selectedCategory) {
-      filtered = filtered.filter(skill => {
-        const category = this.getSkillCategory(skill);
-        const categoryMap: { [key: string]: string } = {
-          'Programming': 'programming',
-          'Design': 'design',
-          'Management': 'management',
-          'Communication': 'communication',
-          'Analysis': 'analysis',
-          'Technical': 'technical'
-        };
-        
-        return categoryMap[this.selectedCategory] === category;
-      });
-    }
-
-    // Apply level filters (simulated based on skill complexity)
-    if (this.selectedMinLevel !== null || this.selectedMaxLevel !== null) {
-      filtered = filtered.filter(skill => {
-        const simulatedLevel = this.getSimulatedSkillLevel(skill);
-        const minCheck = this.selectedMinLevel === null || simulatedLevel >= this.selectedMinLevel;
-        const maxCheck = this.selectedMaxLevel === null || simulatedLevel <= this.selectedMaxLevel;
-        return minCheck && maxCheck;
-      });
-    }
-
-    // Apply sorting
-    switch (this.sortBy) {
-      case 'name':
-        filtered.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'name-desc':
-        filtered.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      case 'date':
-        filtered.sort((a, b) => new Date(b.CreatedAt || 0).getTime() - new Date(a.CreatedAt || 0).getTime());
-        break;
-      case 'date-desc':
-        filtered.sort((a, b) => new Date(a.CreatedAt || 0).getTime() - new Date(b.CreatedAt || 0).getTime());
-        break;
-      case 'level':
-        filtered.sort((a, b) => this.getSimulatedSkillLevel(a) - this.getSimulatedSkillLevel(b));
-        break;
-      case 'level-desc':
-        filtered.sort((a, b) => this.getSimulatedSkillLevel(b) - this.getSimulatedSkillLevel(a));
-        break;
-    }
-
-    this.filteredSkills = filtered;
-    this.currentPage = 1; // Reset to first page
-    this.updatePagination();
-  }
-
-  updatePagination(): void {
-    this.totalPages = Math.ceil(this.filteredSkills.length / this.itemsPerPage);
+  private updatePagination(): void {
+    this.totalPages = Math.max(1, Math.ceil((this.filteredSkills.length || 0) / this.itemsPerPage));
     const startIndex = (this.currentPage - 1) * this.itemsPerPage;
     const endIndex = startIndex + this.itemsPerPage;
     this.paginatedSkills = this.filteredSkills.slice(startIndex, endIndex);
+    this.cdr.markForCheck();
   }
 
   goToPage(page: number): void {
@@ -247,14 +168,13 @@ export class SkillsComponent implements OnInit {
       this.currentPage = page;
       
       if (this.isUsingAdvancedSearch) {
-        // For advanced search, request new page from server
         const searchParams = { 
           ...this.currentSearchParams, 
-          page: page 
+          page,
+          pageSize: this.itemsPerPage
         };
         this.onAdvancedFiltersChanged(searchParams);
       } else {
-        // For basic filtering, use client-side pagination
         this.updatePagination();
       }
     }
@@ -268,11 +188,15 @@ export class SkillsComponent implements OnInit {
     this.goToPage(this.currentPage - 1);
   }
 
-  changeItemsPerPage(items: number): void {
+  changeItemsPerPage(value: number | string): void {
+    const items = typeof value === 'string' ? parseInt(value, 10) : value;
+    if (!Number.isFinite(items) || items <= 0) {
+      return;
+    }
+
     this.itemsPerPage = items;
     
     if (this.isUsingAdvancedSearch) {
-      // For advanced search, request new page size from server
       const searchParams = { 
         ...this.currentSearchParams, 
         pageSize: items,
@@ -280,22 +204,42 @@ export class SkillsComponent implements OnInit {
       };
       this.onAdvancedFiltersChanged(searchParams);
     } else {
-      // For basic filtering, use client-side pagination
       this.currentPage = 1;
-      this.applyFilters();
+      this.updatePagination();
     }
   }
 
-  getPageNumbers(): number[] {
-    const pages: number[] = [];
-    const maxPagesToShow = 5;
-    const startPage = Math.max(1, this.currentPage - Math.floor(maxPagesToShow / 2));
-    const endPage = Math.min(this.totalPages, startPage + maxPagesToShow - 1);
-
-    for (let i = startPage; i <= endPage; i++) {
-      pages.push(i);
+  get totalItemsCount(): number {
+    if (this.isUsingAdvancedSearch && this.searchResult) {
+      return this.searchResult.total ?? this.paginatedSkills.length;
     }
-    return pages;
+    return this.filteredSkills.length;
+  }
+
+  get paginationRangeStart(): number {
+    if (this.totalItemsCount === 0) {
+      return 0;
+    }
+    return ((this.currentPage - 1) * this.itemsPerPage) + 1;
+  }
+
+  get paginationRangeEnd(): number {
+    if (this.totalItemsCount === 0) {
+      return 0;
+    }
+
+    const total = this.isUsingAdvancedSearch && this.searchResult
+      ? this.searchResult.total ?? this.paginatedSkills.length
+      : this.filteredSkills.length;
+
+    return Math.min(this.currentPage * this.itemsPerPage, total);
+  }
+
+  shouldShowPaginationControls(): boolean {
+    if (this.isUsingAdvancedSearch) {
+      return (this.searchResult?.total ?? 0) > 0;
+    }
+    return this.filteredSkills.length > 0;
   }
 
   // Export methods
@@ -318,56 +262,54 @@ export class SkillsComponent implements OnInit {
   }
 
   private getExportTitle(): string {
-    const filters = [];
-    if (this.searchTerm) filters.push(`search: "${this.searchTerm}"`);
-    if (this.selectedCategory) filters.push(`category: ${this.selectedCategory}`);
-    if (this.selectedMinLevel !== null) filters.push(`min level: ${this.selectedMinLevel}`);
-    if (this.selectedMaxLevel !== null) filters.push(`max level: ${this.selectedMaxLevel}`);
-    
-    const filterText = filters.length > 0 ? ` (${filters.join(', ')})` : '';
-    return `Skills Report${filterText}`;
+    if (this.isUsingAdvancedSearch) {
+      const filters: string[] = [];
+      const params = this.currentSearchParams;
+
+      if (params.query) filters.push(`query: "${params.query}"`);
+      if (params.categories?.length) filters.push(`categories: ${params.categories.join(', ')}`);
+      if (params.dateFrom) filters.push(`from: ${params.dateFrom}`);
+      if (params.dateTo) filters.push(`to: ${params.dateTo}`);
+      if (params.sortBy) {
+        const sortDetail = params.sortOrder ? `${params.sortBy} ${params.sortOrder}` : params.sortBy;
+        filters.push(`sort: ${sortDetail}`);
+      }
+
+      const filterText = filters.length ? ` (${filters.join(', ')})` : '';
+      return `Skills Report${filterText}`;
+    }
+
+    return 'Skills Report';
   }
 
   private getExportFilename(): string {
     const timestamp = new Date().toISOString().split('T')[0];
-    const filters = [];
-    if (this.searchTerm) filters.push('filtered');
-    if (this.selectedCategory) filters.push(this.selectedCategory.toLowerCase());
-    
-    const filterText = filters.length > 0 ? `-${filters.join('-')}` : '';
+    const filters: string[] = [];
+
+    if (this.isUsingAdvancedSearch) {
+      if (this.currentSearchParams.query) filters.push('query');
+      if (this.currentSearchParams.categories?.length) filters.push('categories');
+      if (this.currentSearchParams.sortBy) filters.push('sorted');
+    }
+
+    const filterText = filters.length ? `-${filters.join('-')}` : '';
     return `skills-export${filterText}-${timestamp}`;
   }
 
-  clearFilters(): void {
-    this.searchTerm = '';
-    this.selectedCategory = '';
-    this.selectedMinLevel = null;
-    this.selectedMaxLevel = null;
-    this.sortBy = 'name';
-    this.applyFilters();
-  }
-
-  clearSearch(): void {
-    this.searchTerm = '';
-    this.applyFilters();
-  }
-
-  clearCategory(): void {
-    this.selectedCategory = '';
-    this.applyFilters();
-  }
-
-  clearLevelFilters(): void {
-    this.selectedMinLevel = null;
-    this.selectedMaxLevel = null;
-    this.applyFilters();
-  }
-
-  hasActiveFilters(): boolean {
-    return !!(this.searchTerm || this.selectedCategory || this.selectedMinLevel !== null || this.selectedMaxLevel !== null);
-  }
-
   getSkillCategory(skill: Skill): string {
+	const cacheKey = skill.ID;
+	if (cacheKey && this.categoryCache.has(cacheKey)) {
+		return this.categoryCache.get(cacheKey)!;
+	}
+
+	const computed = this.computeSkillCategory(skill);
+	if (cacheKey) {
+		this.categoryCache.set(cacheKey, computed);
+	}
+	return computed;
+  }
+
+  private computeSkillCategory(skill: Skill): string {
     const name = skill.name.toLowerCase();
     const desc = skill.description?.toLowerCase() || '';
     
@@ -519,21 +461,18 @@ export class SkillsComponent implements OnInit {
   }
 
   getSkillComplexity(skillName: string): number {
-    const complexityMap: { [key: string]: number } = {
-      'javascript': 70,
-      'angular': 85,
-      'react': 75,
-      'go': 80,
-      'postgresql': 75,
-      'docker': 90,
-      'python': 60,
-      'java': 85,
-      'css': 50,
-      'html': 30
-    };
+    const cacheKey = skillName.toLowerCase();
+    if (this.complexityCache.has(cacheKey)) {
+      return this.complexityCache.get(cacheKey)!;
+    }
 
-    const lowercaseName = skillName.toLowerCase();
-    for (const [key, complexity] of Object.entries(complexityMap)) {
+    const complexity = this.computeSkillComplexity(cacheKey);
+    this.complexityCache.set(cacheKey, complexity);
+    return complexity;
+  }
+
+  private computeSkillComplexity(lowercaseName: string): number {
+    for (const [key, complexity] of Object.entries(this.complexityMap)) {
       if (lowercaseName.includes(key)) {
         return complexity;
       }
@@ -571,5 +510,9 @@ export class SkillsComponent implements OnInit {
     }
     
     return Math.max(1, Math.min(5, level)); // Ensure level is between 1-5
+  }
+
+  trackBySkillId(_index: number, skill: Skill): number {
+    return skill.ID;
   }
 }
