@@ -134,7 +134,7 @@ jobs:
 
       - name: Extract metadata for backend
         id: meta-backend
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.DOCKER_REGISTRY }}/skillmatrix-backend
           tags: |
@@ -155,7 +155,7 @@ jobs:
 
       - name: Extract metadata for frontend React
         id: meta-frontend-react
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.DOCKER_REGISTRY }}/skillmatrix-frontend-react
           tags: |
@@ -176,7 +176,7 @@ jobs:
 
       - name: Extract metadata for frontend Angular
         id: meta-frontend-angular
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.DOCKER_REGISTRY }}/skillmatrix-frontend-angular
           tags: |
